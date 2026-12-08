@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f6f8fb;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-card: #ffffff;
+  --color-line: #e2e8f0;
+  --color-brand: #0f766e;
+  --color-brand-2: #115e59;
+  --color-soft: #ccfbf1;
+  --color-warn: #c2410c;
+  --font-sans: var(--font-manrope);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.btn-primary {
+  border: 0;
+  border-radius: 1rem;
+  background: var(--color-brand);
+  color: white;
+  font-weight: 650;
+  padding: 0.9rem 1rem;
+}
+
+.btn-primary:active {
+  background: var(--color-brand-2);
+}
+
+.btn-ghost {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: white;
+  color: var(--color-ink);
+  font-weight: 600;
+  padding: 0.8rem 1rem;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: white;
+  padding: 0.75rem 0.9rem;
+}
+
+.chip,
+.chip-on {
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.chip {
+  border: 1px solid var(--color-line);
+  background: white;
+}
+
+.chip-on {
+  border: 1px solid var(--color-brand);
+  background: var(--color-soft);
+  color: var(--color-brand-2);
+}
+
+.day,
+.day-on {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.day {
+  border: 1px solid var(--color-line);
+  background: white;
+}
+
+.day-on {
+  border: 1px solid var(--color-brand);
+  background: var(--color-brand);
+  color: white;
+}
+
+.icon-btn {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: white;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+}
