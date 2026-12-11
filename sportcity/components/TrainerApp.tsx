@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import ExercisePic from "@/components/ExercisePic";
+import { bodyPhotos, deleteBodyPhotos, putBodyPhoto, shrinkPhoto } from "@/lib/photos";
 import MusclePic from "@/components/MusclePic";
 import { LANG_LABEL } from "@/lib/i18n";
 import { copy } from "@/lib/ui";
@@ -257,6 +259,8 @@ export default function TrainerApp() {
                 onClick={() => {
                   if (!window.confirm(t.confirmDelete)) return;
                   setClients((prev) => prev.filter((row) => row.num !== item.num));
+                  // Номер може дістатись новому клієнту — чужі фото йому не потрібні.
+                  deleteBodyPhotos(item.num).catch(() => {});
                   flash(t.deleted);
                 }}
               >
@@ -844,7 +848,34 @@ function WeightSizes({
   const t = copy(lang);
   const today = toIso(new Date());
   const [form, setForm] = useState<VisitForm>(() => visitForm(client, today));
-  const [error, setError] = useState<VisitError | null>(null);
+  const [error, setError] = useState<VisitError | "photoBad" | "photoFail" | null>(null);
+
+  // Фото тіла: файл, обраний у формі, і вже збережені фото (дата → адреса картинки).
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(() => new Map());
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const urlsRef = useRef<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    let live = true;
+    bodyPhotos(client.num)
+      .then((map) => {
+        if (!live) return;
+        const next = new Map([...map].map(([date, blob]) => [date, URL.createObjectURL(blob)]));
+        urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+        urlsRef.current = next;
+        setPhotoUrls(next);
+      })
+      .catch(() => {
+        /* немає сховища фото — показуємо записи без фото */
+      });
+    return () => {
+      live = false;
+    };
+  }, [client.num, photoVersion]);
+
+  useEffect(() => () => urlsRef.current.forEach((url) => URL.revokeObjectURL(url)), []);
   const [saved, setSaved] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   const rows = visitRows(client);
@@ -861,16 +892,36 @@ function WeightSizes({
     setForm(date ? changeVisitDate(client, form, date) : { ...form, date });
   }
 
-  function save() {
+  async function save() {
     const check = parseVisit(form, today);
     setSaved(false);
     if (!check.ok) {
+      // Дата, вага чи розмір не пройшли — не зберігаємо ні запис, ні фото.
       setError(check.error);
       if (check.error === "needWeight" || check.error === "needWeightSizes") weightRef.current?.focus();
       return;
     }
+    let blob: Blob | null = null;
+    if (photoFile) {
+      try {
+        blob = await shrinkPhoto(photoFile);
+      } catch {
+        setError("photoBad");
+        return;
+      }
+    }
     setError(null);
     onSave(check.date, check.kg, check.sizes);
+    if (blob) {
+      try {
+        await putBodyPhoto(client.num, check.date, blob);
+        setPhotoVersion((v) => v + 1);
+      } catch {
+        setError("photoFail");
+      }
+    }
+    setPhotoFile(null);
+    if (photoInput.current) photoInput.current.value = "";
     setSaved(true);
   }
 
@@ -922,6 +973,27 @@ function WeightSizes({
             />
           </label>
         ))}
+        <label className="block cursor-pointer rounded-2xl text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+          <span className="text-muted">{t.bodyPhoto}</span>
+          {/* Свій напис замість «Choose File» браузера — текст тренера українською. */}
+          <span className="mt-1 flex items-center gap-3">
+            <span className="shrink-0 rounded-2xl border border-line bg-white px-4 py-2.5 font-semibold">
+              {t.choosePhoto}
+            </span>
+            <span className="min-w-0 truncate text-muted">{photoFile ? photoFile.name : t.noPhoto}</span>
+          </span>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              setPhotoFile(e.target.files?.[0] ?? null);
+              setSaved(false);
+            }}
+          />
+        </label>
+        {photoUrls.has(form.date) ? <p className="text-sm text-muted">{t.photoReplace}</p> : null}
         <button className="mt-1 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white" onClick={save}>
           {t.save}
         </button>
@@ -987,7 +1059,19 @@ function WeightSizes({
         >
           {rows.map((row, i) => (
             <li key={row.date} className="flex items-center justify-between gap-3 py-2.5">
-              <div className="text-sm">
+              {photoUrls.get(row.date) ? (
+                <a href={photoUrls.get(row.date)} target="_blank" rel="noreferrer" className="shrink-0">
+                  <Image
+                    src={photoUrls.get(row.date)!}
+                    alt={`${t.photoAlt}: ${formatDay(row.date, lang)}`}
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-12 w-12 rounded-lg object-cover"
+                  />
+                </a>
+              ) : null}
+              <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">{formatDay(row.date, lang)}</p>
                 <p>
                   {[

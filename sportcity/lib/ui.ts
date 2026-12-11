@@ -42,6 +42,13 @@ type Extra = {
   startShort: string;
   sameDates: string;
   noChange: string;
+  bodyPhoto: string;
+  photoAlt: string;
+  photoReplace: string;
+  photoBad: string;
+  photoFail: string;
+  choosePhoto: string;
+  noPhoto: string;
   needPositive: string;
   measures: Record<MeasureKey, string>;
   muscles: Record<MuscleId, string>;
@@ -90,6 +97,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "старт",
     sameDates: "Оберіть дві різні дати.",
     noChange: "без змін",
+    bodyPhoto: "Фото тіла (можна не додавати)",
+    photoAlt: "Фото тіла",
+    photoReplace: "На цю дату вже є фото. Нове замінить старе.",
+    photoBad: "Цей файл не відкривається як фото. Оберіть картинку.",
+    photoFail: "Вагу збережено, а фото — ні: браузер не зміг його записати.",
+    choosePhoto: "Обрати фото",
+    noPhoto: "Фото не обрано",
     needPositive: "Вага і розміри мають бути більшими за нуль.",
     measures: {
       arm: "Об’єм руки",
@@ -184,6 +198,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "kezdet",
     sameDates: "Válasszon két különböző dátumot.",
     noChange: "változatlan",
+    bodyPhoto: "Testfotó (nem kötelező)",
+    photoAlt: "Testfotó",
+    photoReplace: "Erre a dátumra már van fotó. Az új lecseréli.",
+    photoBad: "Ez a fájl nem nyitható meg fotóként. Válasszon képet.",
+    photoFail: "A súly mentve, a fotó nem: a böngésző nem tudta elmenteni.",
+    choosePhoto: "Fotó kiválasztása",
+    noPhoto: "Nincs kiválasztott fotó",
     needPositive: "A súlynak és a méreteknek nullánál nagyobbnak kell lenniük.",
     measures: {
       arm: "Kar körméret",
@@ -260,6 +281,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "štart",
     sameDates: "Vyberte dva rôzne dátumy.",
     noChange: "bez zmeny",
+    bodyPhoto: "Fotka postavy (nepovinné)",
+    photoAlt: "Fotka postavy",
+    photoReplace: "Na tento dátum už je fotka. Nová nahradí starú.",
+    photoBad: "Tento súbor sa nedá otvoriť ako fotka. Vyberte obrázok.",
+    photoFail: "Váha je uložená, fotka nie: prehliadač ju nevedel zapísať.",
+    choosePhoto: "Vybrať fotku",
+    noPhoto: "Fotka nie je vybraná",
     needPositive: "Váha a rozmery musia byť väčšie ako nula.",
     measures: {
       arm: "Objem ruky",
@@ -336,6 +364,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "start",
     sameDates: "Alegeți două date diferite.",
     noChange: "fără schimbare",
+    bodyPhoto: "Fotografia corpului (opțional)",
+    photoAlt: "Fotografia corpului",
+    photoReplace: "Pentru această dată există deja o fotografie. Cea nouă o înlocuiește.",
+    photoBad: "Fișierul nu se deschide ca fotografie. Alegeți o imagine.",
+    photoFail: "Greutatea s-a salvat, fotografia nu: browserul nu a putut-o scrie.",
+    choosePhoto: "Alegeți fotografia",
+    noPhoto: "Nicio fotografie aleasă",
     needPositive: "Greutatea și dimensiunile trebuie să fie mai mari decât zero.",
     measures: {
       arm: "Volum braț",
@@ -412,6 +447,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "start",
     sameDates: "Choose two different dates.",
     noChange: "no change",
+    bodyPhoto: "Body photo (optional)",
+    photoAlt: "Body photo",
+    photoReplace: "There is already a photo for this date. The new one replaces it.",
+    photoBad: "This file does not open as a photo. Choose an image.",
+    photoFail: "Weight saved, photo not: the browser could not store it.",
+    choosePhoto: "Choose photo",
+    noPhoto: "No photo chosen",
     needPositive: "Weight and sizes must be greater than zero.",
     measures: {
       arm: "Arm size",
@@ -488,6 +530,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "Start",
     sameDates: "Zwei verschiedene Daten wählen.",
     noChange: "unverändert",
+    bodyPhoto: "Körperfoto (optional)",
+    photoAlt: "Körperfoto",
+    photoReplace: "Für dieses Datum gibt es schon ein Foto. Das neue ersetzt es.",
+    photoBad: "Diese Datei lässt sich nicht als Foto öffnen. Bild wählen.",
+    photoFail: "Gewicht gespeichert, Foto nicht: der Browser konnte es nicht speichern.",
+    choosePhoto: "Foto wählen",
+    noPhoto: "Kein Foto gewählt",
     needPositive: "Gewicht und Maße müssen größer als null sein.",
     measures: {
       arm: "Armumfang",
@@ -564,6 +613,13 @@ const EXTRA: Record<Lang, Extra> = {
     startShort: "inicio",
     sameDates: "Elija dos fechas distintas.",
     noChange: "sin cambios",
+    bodyPhoto: "Foto del cuerpo (opcional)",
+    photoAlt: "Foto del cuerpo",
+    photoReplace: "Ya hay una foto para esta fecha. La nueva la reemplaza.",
+    photoBad: "Este archivo no se abre como foto. Elija una imagen.",
+    photoFail: "Peso guardado, la foto no: el navegador no pudo guardarla.",
+    choosePhoto: "Elegir foto",
+    noPhoto: "Ninguna foto elegida",
     needPositive: "El peso y las medidas deben ser mayores que cero.",
     measures: {
       arm: "Volumen del brazo",

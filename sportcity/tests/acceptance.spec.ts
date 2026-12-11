@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { deflateSync } from "node:zlib";
 
 // Тести за docs/ACCEPTANCE_CRITERIA.md. Кожен тест відкриває сторінку з чистим
 // сховищем браузера, тому починає з тих самих записів: Анна, Богдан, Ірина.
@@ -352,4 +353,104 @@ test("AC27 рік записів: список компактний, новіш�
   await expect(visitRows(page).last()).toContainText(ukDay(weights[0].date));
   await expect(visitRows(page).last()).toContainText("старт");
   await expect(weightChart(page).locator("circle")).toHaveCount(365);
+});
+
+// ---- T15: фото тіла ----
+
+/** Однотонна картинка PNG заданого розміру — замість справжнього фото. */
+function png(width: number, height: number): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf: Buffer) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8; // 8 біт
+  head[9] = 2; // RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0x60)]);
+  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", head),
+    chunk("IDAT", deflateSync(pixels)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const photoField = (page: Page) => sizesBlock(page).getByLabel("Фото тіла (можна не додавати)");
+const addPhoto = (page: Page, width: number, height: number) =>
+  photoField(page).setInputFiles({ name: "body.png", mimeType: "image/png", buffer: png(width, height) });
+const naturalWidth = (img: ReturnType<Page["locator"]>) =>
+  img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0));
+
+test("AC18 фото тіла разом з вагою на сьогодні", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63.4");
+  await addPhoto(page, 40, 20);
+  await saveVisit(page).click();
+
+  const row = visitRows(page).first();
+  await expect(row).toContainText("63.4 кг");
+  const photo = row.getByRole("img", { name: /^Фото тіла: / });
+  await expect(photo).toHaveCount(1);
+  await expect.poll(() => naturalWidth(photo)).toBe(40);
+});
+
+test("AC19 без фото вага зберігається, як раніше", async ({ page }) => {
+  await openCard(page, "Богдан Мельник");
+  await sizesBlock(page).getByLabel("Вага, кг").fill("77");
+  await saveVisit(page).click();
+
+  const row = visitRows(page).first();
+  await expect(row).toContainText("77 кг");
+  await expect(row.getByRole("img")).toHaveCount(0);
+  await expect(sizesBlock(page).getByRole("alert")).toHaveCount(0);
+});
+
+test("AC20 нове фото на ту саму дату замінює старе", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const rowsBefore = await visitRows(page).count();
+  await sizesBlock(page).getByLabel("Дата").fill("2026-12-01");
+  await expect(sizesBlock(page).getByLabel("Вага, кг")).toHaveValue("63.6");
+
+  await addPhoto(page, 40, 20);
+  await saveVisit(page).click();
+  const row = visitRows(page).filter({ hasText: ukDay("2026-12-01") });
+  await expect.poll(() => naturalWidth(row.getByRole("img"))).toBe(40);
+  await expect(sizesBlock(page).getByText("На цю дату вже є фото. Нове замінить старе.")).toBeVisible();
+
+  await addPhoto(page, 20, 40);
+  await saveVisit(page).click();
+  await expect(row.getByRole("img")).toHaveCount(1);
+  await expect.poll(() => naturalWidth(row.getByRole("img"))).toBe(20);
+  await expect(visitRows(page)).toHaveCount(rowsBefore);
+});
+
+test("AC21 фото на майбутню дату не зберігається", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const oldRows = await visitRows(page).allInnerTexts();
+
+  await sizesBlock(page).getByLabel("Дата").fill(isoDaysAgo(-1));
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63");
+  await addPhoto(page, 40, 20);
+  await saveVisit(page).click();
+
+  await expect(sizesBlock(page).getByRole("alert")).toHaveText("Дата не може бути з майбутнього.");
+  expect(await visitRows(page).allInnerTexts()).toEqual(oldRows);
+  await expect(sizesBlock(page).getByRole("list", { name: "Попередні записи" }).getByRole("img")).toHaveCount(0);
 });
