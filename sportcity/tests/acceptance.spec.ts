@@ -31,6 +31,12 @@ const sizesBlock = (page: Page) =>
 const visitRows = (page: Page) =>
   sizesBlock(page).getByRole("list", { name: "Попередні записи" }).getByRole("listitem");
 const saveVisit = (page: Page) => sizesBlock(page).getByRole("button", { name: "Зберегти", exact: true });
+// T17: «Вага і розміри» — кнопка з випадашкою. Спершу її розгорнути.
+const sizesButton = (page: Page) => sizesBlock(page).getByRole("button", { name: /^Вага і розміри/ });
+async function openSizes(page: Page) {
+  await sizesButton(page).click();
+  await expect(sizesButton(page)).toHaveAttribute("aria-expanded", "true");
+}
 
 test("AC01 відкрити картку Анни і побачити план на понеділок", async ({ page }) => {
   await openCard(page, "Анна Коваль");
@@ -94,7 +100,9 @@ test("AC04 новий клієнт Ірина з ціллю «тримати ф�
 
 test("AC05 вага 63.6 на дату і графік без перезавантаження", async ({ page }) => {
   await openCard(page, "Анна Коваль");
-  const points = page.locator("svg circle");
+  await openSizes(page);
+  // Графік тепер усередині розділу «Вага і розміри».
+  const points = sizesBlock(page).locator("svg circle");
   const pointsBefore = await points.count();
   const rowsBefore = await visitRows(page).count();
 
@@ -168,6 +176,7 @@ test("AC09 коди не видно в картці і вправі", async ({ p
 
 test("AC10 вага 0 або порожньо не зберігається", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   const oldRows = await visitRows(page).allInnerTexts();
 
   for (const [value, message] of [
@@ -184,6 +193,7 @@ test("AC10 вага 0 або порожньо не зберігається", as
 
 test("T11 об’єм руки 30 на дату, у рядку сантиметри", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   await expect(visitRows(page).first()).toContainText("Об’єм руки 27.5 см");
 
   // Дата в полі — сьогоднішня, новіша за останній запис Анни.
@@ -256,10 +266,11 @@ const ukDay = (iso: string) =>
     new Date(`${iso}T12:00:00`),
   );
 const resultBlock = (page: Page) => sizesBlock(page).getByRole("region", { name: "Результат" });
-const weightChart = (page: Page) => page.locator('svg[role="img"]');
+const weightChart = (page: Page) => sizesBlock(page).locator('svg[role="img"]');
 
 test("AC22 Ірина: дата змінена після чисел — запис зберігається", async ({ page }) => {
   await openCard(page, "Ірина Шевченко");
+  await openSizes(page);
   await sizesBlock(page).getByLabel("Вага, кг").fill("58.5");
   await sizesBlock(page).getByLabel("Талія, см").fill("68");
   const yesterday = isoDaysAgo(1);
@@ -275,6 +286,7 @@ test("AC22 Ірина: дата змінена після чисел — зап�
 
 test("AC23 без ваги запис не зберігається, і це сказано прямо", async ({ page }) => {
   await openCard(page, "Ірина Шевченко");
+  await openSizes(page);
   const kg = sizesBlock(page).getByLabel("Вага, кг");
 
   await sizesBlock(page).getByLabel("Талія, см").fill("68");
@@ -295,6 +307,7 @@ test("AC23 без ваги запис не зберігається, і це с�
 
 test("AC24 графік ваги невеликий і показує збережені точки", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   const chart = weightChart(page);
   await expect(chart.locator("circle")).toHaveCount(4);
   expect((await chart.boundingBox())!.height).toBeLessThanOrEqual(120);
@@ -306,6 +319,7 @@ test("AC24 графік ваги невеликий і показує збере
 
 test("AC25 перший запис — старт", async ({ page }) => {
   await openCard(page, "Ірина Шевченко");
+  await openSizes(page);
   await sizesBlock(page).getByLabel("Вага, кг").fill("58.5");
   await saveVisit(page).click();
 
@@ -316,6 +330,7 @@ test("AC25 перший запис — старт", async ({ page }) => {
 
 test("AC26 порівняння двох дат: рік і один день", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   const result = resultBlock(page);
 
   await result.getByLabel("Від").selectOption("2026-11-10");
@@ -344,6 +359,7 @@ test("AC27 рік записів: список компактний, новіш�
   }, JSON.stringify([{ num: 1, name: "Рік записів", goal: "lose", weights, measures: [], sessions: [] }]));
 
   await openCard(page, "Рік записів");
+  await openSizes(page);
   const list = sizesBlock(page).getByRole("list", { name: "Попередні записи" });
   await expect(visitRows(page)).toHaveCount(365);
   const viewport = page.viewportSize()!;
@@ -400,6 +416,7 @@ const naturalWidth = (img: ReturnType<Page["locator"]>) =>
 
 test("AC18 фото тіла разом з вагою на сьогодні", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   await sizesBlock(page).getByLabel("Вага, кг").fill("63.4");
   await addPhoto(page, 40, 20);
   await saveVisit(page).click();
@@ -413,6 +430,7 @@ test("AC18 фото тіла разом з вагою на сьогодні", as
 
 test("AC19 без фото вага зберігається, як раніше", async ({ page }) => {
   await openCard(page, "Богдан Мельник");
+  await openSizes(page);
   await sizesBlock(page).getByLabel("Вага, кг").fill("77");
   await saveVisit(page).click();
 
@@ -424,6 +442,7 @@ test("AC19 без фото вага зберігається, як раніше"
 
 test("AC20 нове фото на ту саму дату замінює старе", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   const rowsBefore = await visitRows(page).count();
   await sizesBlock(page).getByLabel("Дата").fill("2026-12-01");
   await expect(sizesBlock(page).getByLabel("Вага, кг")).toHaveValue("63.6");
@@ -443,6 +462,7 @@ test("AC20 нове фото на ту саму дату замінює стар
 
 test("AC21 фото на майбутню дату не зберігається", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openSizes(page);
   const oldRows = await visitRows(page).allInnerTexts();
 
   await sizesBlock(page).getByLabel("Дата").fill(isoDaysAgo(-1));
@@ -453,4 +473,75 @@ test("AC21 фото на майбутню дату не зберігається
   await expect(sizesBlock(page).getByRole("alert")).toHaveText("Дата не може бути з майбутнього.");
   expect(await visitRows(page).allInnerTexts()).toEqual(oldRows);
   await expect(sizesBlock(page).getByRole("list", { name: "Попередні записи" }).getByRole("img")).toHaveCount(0);
+});
+
+// ---- T17: «Вага і розміри» однією кнопкою ----
+
+test("AC28 «Вага і розміри» згорнуті в кнопку з датою", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const button = sizesButton(page);
+
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toContainText(ukDay(isoDaysAgo(0)));
+  await expect(sizesBlock(page).getByLabel("Вага, кг")).toHaveCount(0);
+  await expect(sizesBlock(page).getByLabel("Фото тіла (можна не додавати)")).toHaveCount(0);
+  await expect(sizesBlock(page).getByRole("list", { name: "Попередні записи" })).toHaveCount(0);
+  await expect(sizesBlock(page).getByRole("region", { name: "Результат" })).toHaveCount(0);
+  await expect(sizesBlock(page).locator("svg")).toHaveCount(0);
+  // Окремого блоку графіка на картці немає.
+  await expect(page.getByText("Графік ваги")).toHaveCount(0);
+});
+
+test("AC29 розгорнута кнопка: усе по черзі, дата на кнопці йде за полем", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  await openSizes(page);
+  const block = sizesBlock(page);
+
+  const parts = [
+    block.getByLabel("Дата"),
+    block.getByLabel("Вага, кг"),
+    block.getByLabel("Об’єм руки, см"),
+    block.getByLabel("Об’єм грудей, см"),
+    block.getByText("Фото тіла (можна не додавати)"),
+    saveVisit(page),
+    block.getByRole("region", { name: "Графік ваги" }),
+    block.getByRole("region", { name: "Результат" }),
+    block.getByRole("list", { name: "Попередні записи" }),
+  ];
+  let lastY = -1;
+  for (const part of parts) {
+    const y = (await part.boundingBox())!.y;
+    expect(y).toBeGreaterThan(lastY);
+    lastY = y;
+  }
+  await expect(weightChart(page).locator("circle")).toHaveCount(4);
+
+  // Календар — це поле дати з датою кнопки, без окремого вікна.
+  await expect(block.getByLabel("Дата")).toHaveAttribute("type", "date");
+  await expect(block.getByLabel("Дата")).toHaveValue(isoDaysAgo(0));
+  await expect(block.getByLabel("Дата")).toHaveAttribute("max", isoDaysAgo(0));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await block.getByLabel("Дата").fill("2026-11-20");
+  await expect(sizesButton(page)).toContainText(ukDay("2026-11-20"));
+
+  await sizesButton(page).click();
+  await expect(sizesButton(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(block.getByLabel("Вага, кг")).toHaveCount(0);
+  await expect(sizesButton(page)).toContainText(ukDay("2026-11-20"));
+});
+
+test("AC30 майбутня дата з кнопки не зберігається", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  await openSizes(page);
+  const oldRows = await visitRows(page).allInnerTexts();
+  const points = await weightChart(page).locator("circle").count();
+
+  await sizesBlock(page).getByLabel("Дата").fill(isoDaysAgo(-1));
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63");
+  await saveVisit(page).click();
+
+  await expect(sizesBlock(page).getByRole("alert")).toHaveText("Дата не може бути з майбутнього.");
+  expect(await visitRows(page).allInnerTexts()).toEqual(oldRows);
+  await expect(weightChart(page).locator("circle")).toHaveCount(points);
 });

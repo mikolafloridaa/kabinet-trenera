@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import ExercisePic from "@/components/ExercisePic";
 import { bodyPhotos, deleteBodyPhotos, putBodyPhoto, shrinkPhoto } from "@/lib/photos";
@@ -52,12 +52,57 @@ import {
 type Screen = "login" | "home" | "list" | "card";
 const MAX = 10;
 const CUSTOM = "__custom";
+const SERVER_CLIENTS = seedClients();
+
+function listenBrowser(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+let langRaw: string | null | undefined;
+let langCache: Lang = "uk";
+
+function readLang(): Lang {
+  try {
+    const raw = localStorage.getItem(LANG_KEY);
+    if (raw === langRaw) return langCache;
+    langRaw = raw;
+    langCache = raw && LANGS.includes(raw as Lang) ? (raw as Lang) : "uk";
+    return langCache;
+  } catch {
+    return langCache;
+  }
+}
+
+let clientRaw: string | null | undefined;
+let clientCache: Client[] = SERVER_CLIENTS;
+
+function readClients(): Client[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === clientRaw) return clientCache;
+    clientRaw = raw;
+    if (!raw) {
+      clientCache = SERVER_CLIENTS;
+      return clientCache;
+    }
+    const parsed = JSON.parse(raw) as Client[];
+    clientCache =
+      Array.isArray(parsed) && parsed.length ? parsed.map(normalizeClient) : SERVER_CLIENTS;
+    return clientCache;
+  } catch {
+    return clientCache;
+  }
+}
 
 export default function TrainerApp() {
-  const [ready, setReady] = useState(false);
-  const [lang, setLang] = useState<Lang>("uk");
+  const storedLang = useSyncExternalStore(listenBrowser, readLang, () => "uk" as Lang);
+  const storedClients = useSyncExternalStore(listenBrowser, readClients, () => SERVER_CLIENTS);
+  const [chosenLang, setChosenLang] = useState<Lang | null>(null);
+  const [chosenClients, setChosenClients] = useState<Client[] | null>(null);
+  const lang = chosenLang ?? storedLang;
+  const clients = chosenClients ?? storedClients;
   const [screen, setScreen] = useState<Screen>("login");
-  const [clients, setClients] = useState<Client[]>(seedClients);
   const [openNum, setOpenNum] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -68,26 +113,26 @@ export default function TrainerApp() {
 
   const t = copy(lang);
 
+  function setLang(next: Lang) {
+    setChosenLang(next);
+  }
+
+  function setClients(action: Client[] | ((prev: Client[]) => Client[])) {
+    setChosenClients((prev) => {
+      const base = prev ?? readClients();
+      return typeof action === "function" ? action(base) : action;
+    });
+  }
+
   useEffect(() => {
+    if (chosenLang === null && chosenClients === null) return;
     try {
-      const savedLang = localStorage.getItem(LANG_KEY) as Lang | null;
-      if (savedLang && LANGS.includes(savedLang)) setLang(savedLang);
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Client[];
-        if (Array.isArray(parsed) && parsed.length) setClients(parsed.map(normalizeClient));
-      }
+      localStorage.setItem(LANG_KEY, chosenLang ?? readLang());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chosenClients ?? readClients()));
     } catch {
       /* демо */
     }
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
-    localStorage.setItem(LANG_KEY, lang);
-  }, [clients, lang, ready]);
+  }, [chosenLang, chosenClients]);
 
   const client = clients.find((item) => item.num === openNum) ?? null;
 
@@ -114,15 +159,6 @@ export default function TrainerApp() {
           {t.login}
         </button>
         <p className="mt-3 text-center text-sm text-muted">{t.demo}</p>
-      </Shell>
-    );
-  }
-
-  if (!ready) {
-    return (
-      <Shell>
-        <LangBar lang={lang} onLang={setLang} />
-        <p className="text-muted">{t.loading}</p>
       </Shell>
     );
   }
@@ -288,7 +324,6 @@ export default function TrainerApp() {
   const monday = mondayOf(trainDate);
   const week = weekDates(monday);
   const groups = sessionOf(client, trainDate).groups;
-  const wSorted = [...(client.weights ?? [])].sort((a, b) => a.date.localeCompare(b.date));
 
   function saveSession(next: GroupPlan[]) {
     patch(openClient.num, (c) => {
@@ -299,11 +334,6 @@ export default function TrainerApp() {
       };
     });
   }
-
-  const wDeltaPrev =
-    wSorted.length >= 2 ? round1(wSorted.at(-1)!.kg - wSorted.at(-2)!.kg) : null;
-  const wDeltaStart =
-    wSorted.length >= 2 ? round1(wSorted.at(-1)!.kg - wSorted[0].kg) : null;
 
   return (
     <Shell>
@@ -344,39 +374,6 @@ export default function TrainerApp() {
         onSave={(date, kg, sizes) => patch(openClient.num, (c) => saveVisit(c, date, kg, sizes))}
       />
 
-      <section className="mt-6 space-y-4">
-        <div className="rounded-2xl border border-line bg-white p-4">
-          <p className="font-semibold">{t.chartWeight}</p>
-          {wSorted.length < 2 ? (
-            <p className="mt-2 text-sm text-muted">{t.fewWeight}</p>
-          ) : (
-            <>
-              <LineChart
-                values={wSorted.map((w) => w.kg)}
-                labels={wSorted.map((w) => `${formatDay(w.date, lang)}: ${w.kg} ${t.kg}`)}
-              />
-              <p className="mt-2 text-sm">
-                {wDeltaPrev == null
-                  ? t.weightSame
-                  : wDeltaPrev < 0
-                    ? `${t.weightDown} ${Math.abs(wDeltaPrev)} ${t.kg} (${t.vsPrev})`
-                    : wDeltaPrev > 0
-                      ? `${t.weightUp} ${wDeltaPrev} ${t.kg} (${t.vsPrev})`
-                      : t.weightSame}
-              </p>
-              {wDeltaStart != null && wDeltaStart !== wDeltaPrev ? (
-                <p className="text-sm text-muted">
-                  {wDeltaStart < 0
-                    ? `${t.weightDown} ${Math.abs(wDeltaStart)} ${t.kg} (${t.vsStart})`
-                    : wDeltaStart > 0
-                      ? `${t.weightUp} ${wDeltaStart} ${t.kg} (${t.vsStart})`
-                      : t.weightSame}
-                </p>
-              ) : null}
-            </>
-          )}
-        </div>
-      </section>
 
       <section className="mt-6">
         <h2 className="text-xl font-bold">{t.training}</h2>
@@ -881,6 +878,7 @@ function WeightSizes({
   const rows = visitRows(client);
 
   const weightRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [fromPick, setFromPick] = useState<string | null>(null);
   const [toPick, setToPick] = useState<string | null>(null);
   const weightBad = error === "needWeight" || error === "needWeightSizes";
@@ -938,173 +936,235 @@ function WeightSizes({
 
   return (
     <section className="mt-4 rounded-2xl border border-line bg-white p-4">
-      <h2 className="text-xl font-bold">{t.sizesTitle}</h2>
-
-      <div ref={formRef} className="mt-3 grid gap-2">
-        <label className="block text-sm">
-          <span className="text-muted">{t.dateLabel}</span>
-          <input type="date" className={field} max={today} value={form.date} onChange={(e) => pickDate(e.target.value)} />
-        </label>
-        <label className="block text-sm">
-          <span className="text-muted">
-            {t.weight}, {t.kg}
-          </span>
-          <input
-            ref={weightRef}
-            className={
-              weightBad ? `${fieldBase} border-warn ring-1 ring-warn focus:outline-none focus:ring-2` : field
-            }
-            aria-invalid={weightBad}
-            inputMode="decimal"
-            value={form.kg}
-            onChange={(e) => setForm({ ...form, kg: e.target.value })}
-          />
-        </label>
-        {MEASURES.map((key: MeasureKey) => (
-          <label key={key} className="block text-sm">
-            <span className="text-muted">
-              {t.measures[key]}, {t.cm}
-            </span>
-            <input
-              className={field}
-              inputMode="decimal"
-              value={form.sizes[key]}
-              onChange={(e) => setForm({ ...form, sizes: { ...form.sizes, [key]: e.target.value } })}
-            />
-          </label>
-        ))}
-        <label className="block cursor-pointer rounded-2xl text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-          <span className="text-muted">{t.bodyPhoto}</span>
-          {/* Свій напис замість «Choose File» браузера — текст тренера українською. */}
-          <span className="mt-1 flex items-center gap-3">
-            <span className="shrink-0 rounded-2xl border border-line bg-white px-4 py-2.5 font-semibold">
-              {t.choosePhoto}
-            </span>
-            <span className="min-w-0 truncate text-muted">{photoFile ? photoFile.name : t.noPhoto}</span>
-          </span>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              setPhotoFile(e.target.files?.[0] ?? null);
-              setSaved(false);
-            }}
-          />
-        </label>
-        {photoUrls.has(form.date) ? <p className="text-sm text-muted">{t.photoReplace}</p> : null}
-        <button className="mt-1 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white" onClick={save}>
-          {t.save}
-        </button>
-        {error ? (
-          <p role="alert" className="text-sm text-warn">
-            {t[error]}
-          </p>
-        ) : null}
-        {saved ? (
-          <p role="status" className="text-sm text-brand">
-            {t.visitSaved}
-          </p>
-        ) : null}
-      </div>
-
-      {rows.length ? (
-        <section aria-label={t.resultTitle} className="mt-5 rounded-xl bg-paper p-3">
-          <h3 className="font-semibold">{t.resultTitle}</h3>
-          {rows.length === 1 ? (
-            <p className="mt-1 text-sm">{t.startNote}</p>
-          ) : (
-            <>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <label className="block text-sm">
-                  <span className="text-muted">{t.fromDate}</span>
-                  <select className={field} value={fromDate} onChange={(e) => setFromPick(e.target.value)}>
-                    {rows.map((r) => (
-                      <option key={r.date} value={r.date}>
-                        {shortDay(r.date)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-sm">
-                  <span className="text-muted">{t.toDate}</span>
-                  <select className={field} value={toDate} onChange={(e) => setToPick(e.target.value)}>
-                    {rows.map((r) => (
-                      <option key={r.date} value={r.date}>
-                        {shortDay(r.date)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {early === late || !earlyRow || !lateRow ? (
-                <p className="mt-2 text-sm text-muted">{t.sameDates}</p>
-              ) : (
-                <ResultLines t={t} from={earlyRow} to={lateRow} />
-              )}
-            </>
-          )}
-        </section>
-      ) : null}
-
-      <h3 className="mt-5 font-semibold">
-        {t.history}
-        {rows.length ? <span className="font-normal text-muted"> · {rows.length}</span> : null}
-      </h3>
-      {rows.length ? (
-        <ul
-          aria-label={t.history}
-          className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3"
+      {/* Одна кнопка з датою. Поки вона закрита, полів, графіка і записів на картці немає. */}
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="weight-sizes-panel"
+          className="flex w-full items-center justify-between gap-3 text-left"
+          onClick={() => setOpen((v) => !v)}
         >
-          {rows.map((row, i) => (
-            <li key={row.date} className="flex items-center justify-between gap-3 py-2.5">
-              {photoUrls.get(row.date) ? (
-                <a href={photoUrls.get(row.date)} target="_blank" rel="noreferrer" className="shrink-0">
-                  <Image
-                    src={photoUrls.get(row.date)!}
-                    alt={`${t.photoAlt}: ${formatDay(row.date, lang)}`}
-                    width={48}
-                    height={48}
-                    unoptimized
-                    className="h-12 w-12 rounded-lg object-cover"
-                  />
-                </a>
-              ) : null}
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold">{formatDay(row.date, lang)}</p>
-                <p>
-                  {[
-                    row.kg != null ? `${row.kg} ${t.kg}` : `— ${t.kg}`,
-                    ...MEASURES.filter((key) => row.sizes[key] != null).map(
-                      (key) => `${t.measures[key]} ${row.sizes[key]} ${t.cm}`,
-                    ),
-                  ].join(" · ")}
-                </p>
-                <p className="text-muted">
-                  {rows[i + 1] ? diffText(t, visitDiff(rows[i + 1], row)) : t.startShort}
-                </p>
-              </div>
-              <button
-                className="shrink-0 rounded-2xl border border-line bg-white px-3 py-2 text-sm font-semibold"
-                onClick={() => {
-                  pickDate(row.date);
-                  formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          <span>
+            <span className="block text-xl font-bold">{t.sizesTitle}</span>
+            <span className="block text-sm font-normal text-muted">
+              {form.date ? formatDay(form.date, lang) : "—"}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`shrink-0 text-xl text-muted transition-transform ${open ? "rotate-180" : ""}`}
+          >
+            ▾
+          </span>
+        </button>
+      </h2>
+
+      {open ? (
+        <div id="weight-sizes-panel">
+          <div ref={formRef} className="mt-3 grid gap-2">
+            <label className="block text-sm">
+              <span className="text-muted">{t.dateLabel}</span>
+              <input type="date" className={field} max={today} value={form.date} onChange={(e) => pickDate(e.target.value)} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-muted">
+                {t.weight}, {t.kg}
+              </span>
+              <input
+                ref={weightRef}
+                className={
+                  weightBad ? `${fieldBase} border-warn ring-1 ring-warn focus:outline-none focus:ring-2` : field
+                }
+                aria-invalid={weightBad}
+                inputMode="decimal"
+                value={form.kg}
+                onChange={(e) => setForm({ ...form, kg: e.target.value })}
+              />
+            </label>
+            {MEASURES.map((key: MeasureKey) => (
+              <label key={key} className="block text-sm">
+                <span className="text-muted">
+                  {t.measures[key]}, {t.cm}
+                </span>
+                <input
+                  className={field}
+                  inputMode="decimal"
+                  value={form.sizes[key]}
+                  onChange={(e) => setForm({ ...form, sizes: { ...form.sizes, [key]: e.target.value } })}
+                />
+              </label>
+            ))}
+            <label className="block cursor-pointer rounded-2xl text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+              <span className="text-muted">{t.bodyPhoto}</span>
+              {/* Свій напис замість «Choose File» браузера — текст тренера українською. */}
+              <span className="mt-1 flex items-center gap-3">
+                <span className="shrink-0 rounded-2xl border border-line bg-white px-4 py-2.5 font-semibold">
+                  {t.choosePhoto}
+                </span>
+                <span className="min-w-0 truncate text-muted">{photoFile ? photoFile.name : t.noPhoto}</span>
+              </span>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  setPhotoFile(e.target.files?.[0] ?? null);
+                  setSaved(false);
                 }}
-              >
-                {t.editVisit}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-muted">{t.noVisits}</p>
-      )}
+              />
+            </label>
+            {photoUrls.has(form.date) ? <p className="text-sm text-muted">{t.photoReplace}</p> : null}
+            <button className="mt-1 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white" onClick={save}>
+              {t.save}
+            </button>
+            {error ? (
+              <p role="alert" className="text-sm text-warn">
+                {t[error]}
+              </p>
+            ) : null}
+            {saved ? (
+              <p role="status" className="text-sm text-brand">
+                {t.visitSaved}
+              </p>
+            ) : null}
+          </div>
+
+          <WeightChart client={client} lang={lang} />
+
+          {rows.length ? (
+            <section aria-label={t.resultTitle} className="mt-5 rounded-xl bg-paper p-3">
+              <h3 className="font-semibold">{t.resultTitle}</h3>
+              {rows.length === 1 ? (
+                <p className="mt-1 text-sm">{t.startNote}</p>
+              ) : (
+                <>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <label className="block text-sm">
+                      <span className="text-muted">{t.fromDate}</span>
+                      <select className={field} value={fromDate} onChange={(e) => setFromPick(e.target.value)}>
+                        {rows.map((r) => (
+                          <option key={r.date} value={r.date}>
+                            {shortDay(r.date)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm">
+                      <span className="text-muted">{t.toDate}</span>
+                      <select className={field} value={toDate} onChange={(e) => setToPick(e.target.value)}>
+                        {rows.map((r) => (
+                          <option key={r.date} value={r.date}>
+                            {shortDay(r.date)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {early === late || !earlyRow || !lateRow ? (
+                    <p className="mt-2 text-sm text-muted">{t.sameDates}</p>
+                  ) : (
+                    <ResultLines t={t} from={earlyRow} to={lateRow} />
+                  )}
+                </>
+              )}
+            </section>
+          ) : null}
+
+          <h3 className="mt-5 font-semibold">
+            {t.history}
+            {rows.length ? <span className="font-normal text-muted"> · {rows.length}</span> : null}
+          </h3>
+          {rows.length ? (
+            <ul
+              aria-label={t.history}
+              className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3"
+            >
+              {rows.map((row, i) => (
+                <li key={row.date} className="flex items-center justify-between gap-3 py-2.5">
+                  {photoUrls.get(row.date) ? (
+                    <a href={photoUrls.get(row.date)} target="_blank" rel="noreferrer" className="shrink-0">
+                      <Image
+                        src={photoUrls.get(row.date)!}
+                        alt={`${t.photoAlt}: ${formatDay(row.date, lang)}`}
+                        width={48}
+                        height={48}
+                        unoptimized
+                        className="h-12 w-12 rounded-lg object-cover"
+                      />
+                    </a>
+                  ) : null}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold">{formatDay(row.date, lang)}</p>
+                    <p>
+                      {[
+                        row.kg != null ? `${row.kg} ${t.kg}` : `— ${t.kg}`,
+                        ...MEASURES.filter((key) => row.sizes[key] != null).map(
+                          (key) => `${t.measures[key]} ${row.sizes[key]} ${t.cm}`,
+                        ),
+                      ].join(" · ")}
+                    </p>
+                    <p className="text-muted">
+                      {rows[i + 1] ? diffText(t, visitDiff(rows[i + 1], row)) : t.startShort}
+                    </p>
+                  </div>
+                  <button
+                    className="shrink-0 rounded-2xl border border-line bg-white px-3 py-2 text-sm font-semibold"
+                    onClick={() => {
+                      pickDate(row.date);
+                      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    {t.editVisit}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-muted">{t.noVisits}</p>
+          )}
+        </div>
+      ) : null}
     </section>
   );
 }
 
 type T = ReturnType<typeof copy>;
+
+/** Графік ваги всередині розділу «Вага і розміри». Від двох записів. */
+function WeightChart({ client, lang }: { client: Client; lang: Lang }) {
+  const t = copy(lang);
+  const wSorted = [...(client.weights ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const wDeltaPrev = wSorted.length >= 2 ? round1(wSorted.at(-1)!.kg - wSorted.at(-2)!.kg) : null;
+  const wDeltaStart = wSorted.length >= 2 ? round1(wSorted.at(-1)!.kg - wSorted[0].kg) : null;
+  const say = (d: number, vs: string) =>
+    d < 0
+      ? `${t.weightDown} ${Math.abs(d)} ${t.kg} (${vs})`
+      : d > 0
+        ? `${t.weightUp} ${d} ${t.kg} (${vs})`
+        : t.weightSame;
+
+  return (
+    <section aria-label={t.chartWeight} className="mt-5">
+      <h3 className="font-semibold">{t.chartWeight}</h3>
+      {wSorted.length < 2 ? (
+        <p className="mt-1 text-sm text-muted">{t.fewWeight}</p>
+      ) : (
+        <>
+          <LineChart
+            values={wSorted.map((w) => w.kg)}
+            labels={wSorted.map((w) => `${formatDay(w.date, lang)}: ${w.kg} ${t.kg}`)}
+          />
+          <p className="mt-2 text-sm">{say(wDeltaPrev!, t.vsPrev)}</p>
+          {wDeltaStart != null && wDeltaStart !== wDeltaPrev ? (
+            <p className="text-sm text-muted">{say(wDeltaStart, t.vsStart)}</p>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
 
 /** «10.11.2026» — коротко, щоб дата влазила в поле на телефоні. */
 function shortDay(iso: string) {
