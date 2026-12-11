@@ -193,3 +193,163 @@ test("T11 об’єм руки 30 на дату, у рядку сантимет�
   await expect(visitRows(page).first()).toContainText("Об’єм руки 30 см");
   await expect(visitRows(page).first()).not.toContainText("27.5");
 });
+
+test("AC16 вправа одним рядком з фото руху", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const row = bicepsBlock(page).locator("ol > li").first();
+
+  const photo = row.getByRole("img", { name: "Малюнок руху: згинання з гантелями" });
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(row.getByText("згинання з гантелями")).toBeVisible();
+  await expect(row.getByLabel("Підходи")).toHaveValue("3");
+  await expect(row.getByLabel("Повтори")).toHaveValue("12");
+
+  // Один рядок: назва і поля на одній висоті з фото, фото зліва.
+  const p = await photo.boundingBox();
+  for (const part of [row.getByText("згинання з гантелями"), row.getByLabel("Підходи"), row.getByLabel("Повтори")]) {
+    const box = await part.boundingBox();
+    expect(Math.abs(box!.y + box!.height / 2 - (p!.y + p!.height / 2))).toBeLessThan(12);
+    expect(box!.x).toBeGreaterThan(p!.x);
+  }
+
+  // Редагування лишається.
+  await row.getByLabel("Повтори").fill("15");
+  await expect(row.getByLabel("Повтори")).toHaveValue("15");
+
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/v-[a-z]/);
+  expect(text).not.toContain("001");
+});
+
+test("AC17 своя назва без малюнка — рядок без фото", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const block = bicepsBlock(page);
+  const rows = block.locator("ol > li");
+  await expect(rows).toHaveCount(2);
+
+  await block.getByRole("button", { name: "Додати вправу" }).click();
+  await block.locator("select").selectOption({ label: "своя назва" });
+  await block.locator("select + input").fill("Власна назва");
+  await block.getByLabel("Підходи").last().fill("3");
+  await block.getByLabel("Повтори").last().fill("10");
+  await block.getByRole("button", { name: "Зберегти вправу" }).click();
+
+  await expect(rows).toHaveCount(3);
+  const row = rows.last();
+  await expect(row.getByText("Власна назва")).toBeVisible();
+  await expect(row.getByLabel("Підходи")).toHaveValue("3");
+  await expect(row.getByLabel("Повтори")).toHaveValue("10");
+  await expect(row.locator("img")).toHaveCount(0);
+});
+
+// ---- T16: вага і розміри ----
+
+function isoDaysAgo(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const ukDay = (iso: string) =>
+  new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", year: "numeric" }).format(
+    new Date(`${iso}T12:00:00`),
+  );
+const resultBlock = (page: Page) => sizesBlock(page).getByRole("region", { name: "Результат" });
+const weightChart = (page: Page) => page.locator('svg[role="img"]');
+
+test("AC22 Ірина: дата змінена після чисел — запис зберігається", async ({ page }) => {
+  await openCard(page, "Ірина Шевченко");
+  await sizesBlock(page).getByLabel("Вага, кг").fill("58.5");
+  await sizesBlock(page).getByLabel("Талія, см").fill("68");
+  const yesterday = isoDaysAgo(1);
+  await sizesBlock(page).getByLabel("Дата").fill(yesterday);
+  await saveVisit(page).click();
+
+  await expect(visitRows(page)).toHaveCount(1);
+  await expect(visitRows(page).first()).toContainText(ukDay(yesterday));
+  await expect(visitRows(page).first()).toContainText("58.5 кг");
+  await expect(visitRows(page).first()).toContainText("Талія 68 см");
+  await expect(sizesBlock(page).getByRole("alert")).toHaveCount(0);
+});
+
+test("AC23 без ваги запис не зберігається, і це сказано прямо", async ({ page }) => {
+  await openCard(page, "Ірина Шевченко");
+  const kg = sizesBlock(page).getByLabel("Вага, кг");
+
+  await sizesBlock(page).getByLabel("Талія, см").fill("68");
+  await saveVisit(page).click();
+  await expect(sizesBlock(page).getByRole("alert")).toHaveText(
+    "Без ваги запис не зберігається, розміри теж. Впишіть вагу клієнта в кг.",
+  );
+  await expect(kg).toHaveAttribute("aria-invalid", "true");
+  await expect(visitRows(page)).toHaveCount(0);
+
+  await sizesBlock(page).getByLabel("Талія, см").fill("");
+  await saveVisit(page).click();
+  await expect(sizesBlock(page).getByRole("alert")).toHaveText(
+    "Без ваги запис не зберігається. Впишіть вагу клієнта в кг.",
+  );
+  await expect(visitRows(page)).toHaveCount(0);
+});
+
+test("AC24 графік ваги невеликий і показує збережені точки", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const chart = weightChart(page);
+  await expect(chart.locator("circle")).toHaveCount(4);
+  expect((await chart.boundingBox())!.height).toBeLessThanOrEqual(120);
+
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63.1");
+  await saveVisit(page).click();
+  await expect(chart.locator("circle")).toHaveCount(5);
+});
+
+test("AC25 перший запис — старт", async ({ page }) => {
+  await openCard(page, "Ірина Шевченко");
+  await sizesBlock(page).getByLabel("Вага, кг").fill("58.5");
+  await saveVisit(page).click();
+
+  await expect(resultBlock(page)).toContainText("Старт. Це перший запис, порівнювати ще ні з чим.");
+  await expect(visitRows(page).first()).toContainText("старт");
+  await expect(resultBlock(page)).not.toContainText("−");
+});
+
+test("AC26 порівняння двох дат: рік і один день", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const result = resultBlock(page);
+
+  await result.getByLabel("Від").selectOption("2026-11-10");
+  await result.getByLabel("До").selectOption("2026-12-01");
+  await expect(result).toContainText("66.4 → 63.6 кг (−2.8 кг)");
+  await expect(result).toContainText("74 → 72 см (−2 см)");
+
+  // Один день між записами.
+  await sizesBlock(page).getByLabel("Дата").fill("2026-11-25");
+  await sizesBlock(page).getByLabel("Вага, кг").fill("64");
+  await saveVisit(page).click();
+  await result.getByLabel("Від").selectOption("2026-11-24");
+  await result.getByLabel("До").selectOption("2026-11-25");
+  await expect(result).toContainText("64.2 → 64 кг (−0.2 кг)");
+  // Талії на ці дати немає — її не порівнюємо.
+  await expect(result).not.toContainText("Талія");
+});
+
+test("AC27 рік записів: список компактний, новіші зверху, перший — старт", async ({ page }) => {
+  const weights = Array.from({ length: 365 }, (_, i) => ({
+    date: isoDaysAgo(365 - i),
+    kg: Math.round((80 - i * 0.02) * 10) / 10,
+  }));
+  await page.addInitScript((data) => {
+    if (!localStorage.getItem("trener-kabinet-v8")) localStorage.setItem("trener-kabinet-v8", data);
+  }, JSON.stringify([{ num: 1, name: "Рік записів", goal: "lose", weights, measures: [], sessions: [] }]));
+
+  await openCard(page, "Рік записів");
+  const list = sizesBlock(page).getByRole("list", { name: "Попередні записи" });
+  await expect(visitRows(page)).toHaveCount(365);
+  const viewport = page.viewportSize()!;
+  expect((await list.boundingBox())!.height).toBeLessThan(viewport.height / 2);
+
+  await expect(visitRows(page).first()).toContainText(ukDay(weights.at(-1)!.date));
+  await expect(visitRows(page).last()).toContainText(ukDay(weights[0].date));
+  await expect(visitRows(page).last()).toContainText("старт");
+  await expect(weightChart(page).locator("circle")).toHaveCount(365);
+});

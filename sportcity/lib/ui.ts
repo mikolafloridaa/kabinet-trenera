@@ -11,6 +11,7 @@ type Extra = {
   emptyGroup: string;
   planHint: string;
   doneLabel: string;
+  movePhoto: string;
   doneCount: string;
   fewWeight: string;
   fewLoad: string;
@@ -33,6 +34,14 @@ type Extra = {
   needDate: string;
   futureDate: string;
   needWeight: string;
+  needWeightSizes: string;
+  resultTitle: string;
+  fromDate: string;
+  toDate: string;
+  startNote: string;
+  startShort: string;
+  sameDates: string;
+  noChange: string;
   needPositive: string;
   measures: Record<MeasureKey, string>;
   muscles: Record<MuscleId, string>;
@@ -50,6 +59,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "У групі ще немає блока м’яза.",
     planHint: "Кілька блоків в одному плані. Порядок стрілками. Кожну вправу позначте: виконано або ні.",
     doneLabel: "виконано",
+    movePhoto: "Малюнок руху",
     doneCount: "Виконано",
     fewWeight: "Ще мало даних для графіка ваги",
     fewLoad: "Ще мало даних для графіка навантаження",
@@ -71,7 +81,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Запис збережено.",
     needDate: "Вкажіть дату запису.",
     futureDate: "Дата не може бути з майбутнього.",
-    needWeight: "Впишіть вагу клієнта.",
+    needWeight: "Без ваги запис не зберігається. Впишіть вагу клієнта в кг.",
+    needWeightSizes: "Без ваги запис не зберігається, розміри теж. Впишіть вагу клієнта в кг.",
+    resultTitle: "Результат",
+    fromDate: "Від",
+    toDate: "До",
+    startNote: "Старт. Це перший запис, порівнювати ще ні з чим.",
+    startShort: "старт",
+    sameDates: "Оберіть дві різні дати.",
+    noChange: "без змін",
     needPositive: "Вага і розміри мають бути більшими за нуль.",
     measures: {
       arm: "Об’єм руки",
@@ -135,6 +153,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "A csoportban még nincs izomblokk.",
     planHint: "Több blokk egy tervben. Sorrend a nyilakkal. Minden gyakorlat: kész vagy nem.",
     doneLabel: "kész",
+    movePhoto: "Mozdulat rajza",
     doneCount: "Kész",
     fewWeight: "Még kevés adat a súlygrafikonhoz",
     fewLoad: "Még kevés adat a terhelésgrafikonhoz",
@@ -156,7 +175,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Bejegyzés mentve.",
     needDate: "Adja meg a dátumot.",
     futureDate: "A dátum nem lehet a jövőben.",
-    needWeight: "Írja be az ügyfél súlyát.",
+    needWeight: "Súly nélkül a bejegyzés nem menthető. Írja be az ügyfél súlyát kg-ban.",
+    needWeightSizes: "Súly nélkül a bejegyzés nem menthető, a méretek sem. Írja be az ügyfél súlyát kg-ban.",
+    resultTitle: "Eredmény",
+    fromDate: "Ettől",
+    toDate: "Eddig",
+    startNote: "Kezdet. Ez az első bejegyzés, még nincs mihez hasonlítani.",
+    startShort: "kezdet",
+    sameDates: "Válasszon két különböző dátumot.",
+    noChange: "változatlan",
     needPositive: "A súlynak és a méreteknek nullánál nagyobbnak kell lenniük.",
     measures: {
       arm: "Kar körméret",
@@ -202,6 +229,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "V skupine ešte nie je blok svalu.",
     planHint: "Viaceré bloky v jednom pláne. Poradie šípkami. Každý cvik: hotovo alebo nie.",
     doneLabel: "hotovo",
+    movePhoto: "Nákres pohybu",
     doneCount: "Hotovo",
     fewWeight: "Ešte málo údajov pre graf váhy",
     fewLoad: "Ešte málo údajov pre graf záťaže",
@@ -223,7 +251,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Záznam uložený.",
     needDate: "Zadajte dátum záznamu.",
     futureDate: "Dátum nemôže byť v budúcnosti.",
-    needWeight: "Zadajte váhu klienta.",
+    needWeight: "Bez váhy sa záznam neuloží. Zadajte váhu klienta v kg.",
+    needWeightSizes: "Bez váhy sa záznam neuloží, ani rozmery. Zadajte váhu klienta v kg.",
+    resultTitle: "Výsledok",
+    fromDate: "Od",
+    toDate: "Do",
+    startNote: "Štart. Toto je prvý záznam, zatiaľ niet s čím porovnať.",
+    startShort: "štart",
+    sameDates: "Vyberte dva rôzne dátumy.",
+    noChange: "bez zmeny",
     needPositive: "Váha a rozmery musia byť väčšie ako nula.",
     measures: {
       arm: "Objem ruky",
@@ -269,6 +305,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "În grupă încă nu e un bloc de mușchi.",
     planHint: "Mai multe blocuri într-un plan. Ordinea cu săgețile. Fiecare exercițiu: făcut sau nu.",
     doneLabel: "făcut",
+    movePhoto: "Desenul mișcării",
     doneCount: "Făcut",
     fewWeight: "Prea puține date pentru graficul greutății",
     fewLoad: "Prea puține date pentru graficul efortului",
@@ -290,7 +327,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Înregistrare salvată.",
     needDate: "Indicați data înregistrării.",
     futureDate: "Data nu poate fi în viitor.",
-    needWeight: "Introduceți greutatea clientului.",
+    needWeight: "Fără greutate înregistrarea nu se salvează. Introduceți greutatea clientului în kg.",
+    needWeightSizes: "Fără greutate înregistrarea nu se salvează, nici dimensiunile. Introduceți greutatea clientului în kg.",
+    resultTitle: "Rezultat",
+    fromDate: "De la",
+    toDate: "Până la",
+    startNote: "Start. Este prima înregistrare, încă nu avem cu ce compara.",
+    startShort: "start",
+    sameDates: "Alegeți două date diferite.",
+    noChange: "fără schimbare",
     needPositive: "Greutatea și dimensiunile trebuie să fie mai mari decât zero.",
     measures: {
       arm: "Volum braț",
@@ -336,6 +381,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "No muscle block in this group yet.",
     planHint: "Several blocks in one plan. Order with the arrows. Mark each exercise done or not.",
     doneLabel: "done",
+    movePhoto: "Movement drawing",
     doneCount: "Done",
     fewWeight: "Not enough data for the weight chart",
     fewLoad: "Not enough data for the load chart",
@@ -357,7 +403,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Entry saved.",
     needDate: "Enter the date.",
     futureDate: "The date cannot be in the future.",
-    needWeight: "Enter the client's weight.",
+    needWeight: "Without weight the record is not saved. Enter the client's weight in kg.",
+    needWeightSizes: "Without weight the record is not saved, sizes neither. Enter the client's weight in kg.",
+    resultTitle: "Result",
+    fromDate: "From",
+    toDate: "To",
+    startNote: "Start. This is the first record, nothing to compare with yet.",
+    startShort: "start",
+    sameDates: "Choose two different dates.",
+    noChange: "no change",
     needPositive: "Weight and sizes must be greater than zero.",
     measures: {
       arm: "Arm size",
@@ -403,6 +457,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "In der Gruppe gibt es noch keinen Muskelblock.",
     planHint: "Mehrere Blöcke in einem Plan. Reihenfolge mit den Pfeilen. Jede Übung: erledigt oder nicht.",
     doneLabel: "erledigt",
+    movePhoto: "Bewegungsskizze",
     doneCount: "Erledigt",
     fewWeight: "Noch zu wenig Daten für die Gewichtskurve",
     fewLoad: "Noch zu wenig Daten für die Belastung",
@@ -424,7 +479,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Eintrag gespeichert.",
     needDate: "Datum angeben.",
     futureDate: "Das Datum darf nicht in der Zukunft liegen.",
-    needWeight: "Gewicht des Kunden eintragen.",
+    needWeight: "Ohne Gewicht wird der Eintrag nicht gespeichert. Gewicht des Kunden in kg eintragen.",
+    needWeightSizes: "Ohne Gewicht wird der Eintrag nicht gespeichert, die Maße auch nicht. Gewicht des Kunden in kg eintragen.",
+    resultTitle: "Ergebnis",
+    fromDate: "Von",
+    toDate: "Bis",
+    startNote: "Start. Das ist der erste Eintrag, noch nichts zum Vergleichen.",
+    startShort: "Start",
+    sameDates: "Zwei verschiedene Daten wählen.",
+    noChange: "unverändert",
     needPositive: "Gewicht und Maße müssen größer als null sein.",
     measures: {
       arm: "Armumfang",
@@ -470,6 +533,7 @@ const EXTRA: Record<Lang, Extra> = {
     emptyGroup: "Aún no hay bloque muscular en el grupo.",
     planHint: "Varios bloques en un plan. El orden con las flechas. Cada ejercicio: hecho o no.",
     doneLabel: "hecho",
+    movePhoto: "Dibujo del movimiento",
     doneCount: "Hecho",
     fewWeight: "Aún hay pocos datos para el gráfico de peso",
     fewLoad: "Aún hay pocos datos para el gráfico de carga",
@@ -491,7 +555,15 @@ const EXTRA: Record<Lang, Extra> = {
     visitSaved: "Registro guardado.",
     needDate: "Indique la fecha.",
     futureDate: "La fecha no puede ser futura.",
-    needWeight: "Escriba el peso del cliente.",
+    needWeight: "Sin peso el registro no se guarda. Escriba el peso del cliente en kg.",
+    needWeightSizes: "Sin peso el registro no se guarda, tampoco las medidas. Escriba el peso del cliente en kg.",
+    resultTitle: "Resultado",
+    fromDate: "Desde",
+    toDate: "Hasta",
+    startNote: "Inicio. Es el primer registro, aún no hay con qué comparar.",
+    startShort: "inicio",
+    sameDates: "Elija dos fechas distintas.",
+    noChange: "sin cambios",
     needPositive: "El peso y las medidas deben ser mayores que cero.",
     measures: {
       arm: "Volumen del brazo",

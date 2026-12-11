@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import ExercisePic from "@/components/ExercisePic";
 import MusclePic from "@/components/MusclePic";
 import { LANG_LABEL } from "@/lib/i18n";
 import { copy } from "@/lib/ui";
@@ -22,8 +23,11 @@ import {
   type MuscleGroup,
   type MuscleId,
   type Sizes,
+  type VisitDiff,
   type VisitError,
   type VisitForm,
+  type VisitRow,
+  changeVisitDate,
   formatDay,
   latestSessionDate,
   normalizeClient,
@@ -36,6 +40,7 @@ import {
   sessionOf,
   toIso,
   uid,
+  visitDiff,
   visitForm,
   visitRows,
   weekDates,
@@ -342,7 +347,10 @@ export default function TrainerApp() {
             <p className="mt-2 text-sm text-muted">{t.fewWeight}</p>
           ) : (
             <>
-              <LineChart values={wSorted.map((w) => w.kg)} />
+              <LineChart
+                values={wSorted.map((w) => w.kg)}
+                labels={wSorted.map((w) => `${formatDay(w.date, lang)}: ${w.kg} ${t.kg}`)}
+              />
               <p className="mt-2 text-sm">
                 {wDeltaPrev == null
                   ? t.weightSame
@@ -675,92 +683,93 @@ function BlockCard({
       ) : (
         <ol className="mt-2 space-y-2">
           {(block.exercises ?? []).map((ex, i) => (
-            <li key={ex.id} className="rounded-xl bg-white px-3 py-2">
-              <div className="flex items-center gap-2">
-                <span className="w-5 text-sm text-muted">{i + 1}.</span>
-                <span className="flex-1 font-medium">
-                  {ex.name ?? t.exercises[ex.catalogId] ?? t.nameLabel}
-                </span>
-                <Icon disabled={i === 0} onClick={() => move(i, -1)}>
-                  ↑
-                </Icon>
-                <Icon disabled={i === block.exercises.length - 1} onClick={() => move(i, 1)}>
-                  ↓
-                </Icon>
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 pl-5">
-                <label className="text-sm">
-                  <span className="text-muted">{t.sets}</span>
-                  <input
-                    className="mt-1 w-full rounded-xl border border-line py-1 text-center"
-                    inputMode="numeric"
-                    value={ex.sets}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      if (!Number.isFinite(n) || n <= 0) {
-                        setError(t.needSets);
-                        return;
-                      }
-                      setError("");
-                      onUpdate({
-                        ...block,
-                        exercises: block.exercises.map((x) =>
-                          x.id === ex.id ? { ...x, sets: n } : x,
-                        ),
-                      });
-                    }}
-                  />
-                </label>
-                <label className="text-sm">
-                  <span className="text-muted">{t.reps}</span>
-                  <input
-                    className="mt-1 w-full rounded-xl border border-line py-1 text-center"
-                    inputMode="numeric"
-                    value={ex.reps}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      if (!Number.isFinite(n) || n <= 0) {
-                        setError(t.needReps);
-                        return;
-                      }
-                      setError("");
-                      onUpdate({
-                        ...block,
-                        exercises: block.exercises.map((x) =>
-                          x.id === ex.id ? { ...x, reps: n } : x,
-                        ),
-                      });
-                    }}
-                  />
-                </label>
-              </div>
-              <label className="mt-2 flex items-center gap-2 pl-5 text-sm">
-                <input
-                  type="checkbox"
-                  checked={ex.done}
-                  onChange={() =>
-                    onUpdate({
-                      ...block,
-                      exercises: block.exercises.map((x) =>
-                        x.id === ex.id ? { ...x, done: !x.done } : x,
-                      ),
-                    })
+            <li key={ex.id} className="flex items-center gap-1.5 rounded-xl bg-white p-2">
+              <ExercisePic
+                catalogId={ex.catalogId}
+                alt={`${t.movePhoto}: ${ex.name ?? t.exercises[ex.catalogId] ?? t.nameLabel}`}
+              />
+              <span className="min-w-0 flex-1 hyphens-auto break-words text-sm font-medium leading-tight">
+                {ex.name ?? t.exercises[ex.catalogId] ?? t.nameLabel}
+              </span>
+              <input
+                aria-label={t.sets}
+                title={t.sets}
+                className="w-8 shrink-0 rounded-lg border border-line py-1 text-center"
+                inputMode="numeric"
+                value={ex.sets}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isFinite(n) || n <= 0) {
+                    setError(t.needSets);
+                    return;
                   }
+                  setError("");
+                  onUpdate({
+                    ...block,
+                    exercises: block.exercises.map((x) =>
+                      x.id === ex.id ? { ...x, sets: n } : x,
+                    ),
+                  });
+                }}
+              />
+              <span className="text-xs text-muted" aria-hidden>
+                ×
+              </span>
+              <input
+                aria-label={t.reps}
+                title={t.reps}
+                className="w-8 shrink-0 rounded-lg border border-line py-1 text-center"
+                inputMode="numeric"
+                value={ex.reps}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isFinite(n) || n <= 0) {
+                    setError(t.needReps);
+                    return;
+                  }
+                  setError("");
+                  onUpdate({
+                    ...block,
+                    exercises: block.exercises.map((x) =>
+                      x.id === ex.id ? { ...x, reps: n } : x,
+                    ),
+                  });
+                }}
+              />
+              <span className="grid shrink-0 grid-cols-2 gap-0.5">
+                <SmallIcon label="↑" disabled={i === 0} onClick={() => move(i, -1)} />
+                <span className="flex h-6 w-7 items-center justify-center">
+                  <input
+                    type="checkbox"
+                    aria-label={t.doneLabel}
+                    title={t.doneLabel}
+                    className="h-4 w-4"
+                    checked={ex.done}
+                    onChange={() =>
+                      onUpdate({
+                        ...block,
+                        exercises: block.exercises.map((x) =>
+                          x.id === ex.id ? { ...x, done: !x.done } : x,
+                        ),
+                      })
+                    }
+                  />
+                </span>
+                <SmallIcon
+                  label="↓"
+                  disabled={i === block.exercises.length - 1}
+                  onClick={() => move(i, 1)}
                 />
-                {t.doneLabel}
-              </label>
-              <div className="mt-1 flex justify-end pl-5">
-                <Icon
+                <SmallIcon
+                  label="×"
                   onClick={() =>
                     onUpdate({
                       ...block,
                       exercises: block.exercises.filter((x) => x.id !== ex.id),
                     })
                   }
-                >
-                  ×
-                </Icon>
-              </div>
+                />
+              </span>
             </li>
           ))}
         </ol>
@@ -840,10 +849,16 @@ function WeightSizes({
   const formRef = useRef<HTMLDivElement>(null);
   const rows = visitRows(client);
 
+  const weightRef = useRef<HTMLInputElement>(null);
+  const [fromPick, setFromPick] = useState<string | null>(null);
+  const [toPick, setToPick] = useState<string | null>(null);
+  const weightBad = error === "needWeight" || error === "needWeightSizes";
+
   function pickDate(date: string) {
     setError(null);
     setSaved(false);
-    setForm(date ? visitForm(client, date) : { ...form, date });
+    // Нова дата без запису не стирає вписані числа.
+    setForm(date ? changeVisitDate(client, form, date) : { ...form, date });
   }
 
   function save() {
@@ -851,6 +866,7 @@ function WeightSizes({
     setSaved(false);
     if (!check.ok) {
       setError(check.error);
+      if (check.error === "needWeight" || check.error === "needWeightSizes") weightRef.current?.focus();
       return;
     }
     setError(null);
@@ -858,7 +874,16 @@ function WeightSizes({
     setSaved(true);
   }
 
-  const field = "mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3";
+  const fieldBase = "mt-1 w-full rounded-2xl border bg-white px-3.5 py-3";
+  const field = `${fieldBase} border-line`;
+
+  // Результат: дві збережені дати. Поки тренер не обрав — від найстаршої до найновішої.
+  const dates = rows.map((r) => r.date);
+  const fromDate = fromPick && dates.includes(fromPick) ? fromPick : (dates.at(-1) ?? "");
+  const toDate = toPick && dates.includes(toPick) ? toPick : (dates[0] ?? "");
+  const [early, late] = fromDate <= toDate ? [fromDate, toDate] : [toDate, fromDate];
+  const earlyRow = rows.find((r) => r.date === early);
+  const lateRow = rows.find((r) => r.date === late);
 
   return (
     <section className="mt-4 rounded-2xl border border-line bg-white p-4">
@@ -874,9 +899,12 @@ function WeightSizes({
             {t.weight}, {t.kg}
           </span>
           <input
-            className={field}
+            ref={weightRef}
+            className={
+              weightBad ? `${fieldBase} border-warn ring-1 ring-warn focus:outline-none focus:ring-2` : field
+            }
+            aria-invalid={weightBad}
             inputMode="decimal"
-            placeholder="63.6"
             value={form.kg}
             onChange={(e) => setForm({ ...form, kg: e.target.value })}
           />
@@ -909,10 +937,55 @@ function WeightSizes({
         ) : null}
       </div>
 
-      <h3 className="mt-5 font-semibold">{t.history}</h3>
       {rows.length ? (
-        <ul aria-label={t.history} className="mt-2 divide-y divide-line">
-          {rows.map((row) => (
+        <section aria-label={t.resultTitle} className="mt-5 rounded-xl bg-paper p-3">
+          <h3 className="font-semibold">{t.resultTitle}</h3>
+          {rows.length === 1 ? (
+            <p className="mt-1 text-sm">{t.startNote}</p>
+          ) : (
+            <>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="block text-sm">
+                  <span className="text-muted">{t.fromDate}</span>
+                  <select className={field} value={fromDate} onChange={(e) => setFromPick(e.target.value)}>
+                    {rows.map((r) => (
+                      <option key={r.date} value={r.date}>
+                        {shortDay(r.date)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  <span className="text-muted">{t.toDate}</span>
+                  <select className={field} value={toDate} onChange={(e) => setToPick(e.target.value)}>
+                    {rows.map((r) => (
+                      <option key={r.date} value={r.date}>
+                        {shortDay(r.date)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {early === late || !earlyRow || !lateRow ? (
+                <p className="mt-2 text-sm text-muted">{t.sameDates}</p>
+              ) : (
+                <ResultLines t={t} from={earlyRow} to={lateRow} />
+              )}
+            </>
+          )}
+        </section>
+      ) : null}
+
+      <h3 className="mt-5 font-semibold">
+        {t.history}
+        {rows.length ? <span className="font-normal text-muted"> · {rows.length}</span> : null}
+      </h3>
+      {rows.length ? (
+        <ul
+          aria-label={t.history}
+          className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line px-3"
+        >
+          {rows.map((row, i) => (
             <li key={row.date} className="flex items-center justify-between gap-3 py-2.5">
               <div className="text-sm">
                 <p className="font-semibold">{formatDay(row.date, lang)}</p>
@@ -923,6 +996,9 @@ function WeightSizes({
                       (key) => `${t.measures[key]} ${row.sizes[key]} ${t.cm}`,
                     ),
                   ].join(" · ")}
+                </p>
+                <p className="text-muted">
+                  {rows[i + 1] ? diffText(t, visitDiff(rows[i + 1], row)) : t.startShort}
                 </p>
               </div>
               <button
@@ -944,25 +1020,82 @@ function WeightSizes({
   );
 }
 
-function LineChart({ values }: { values: number[] }) {
-  const w = 280;
-  const h = 110;
+type T = ReturnType<typeof copy>;
+
+/** «10.11.2026» — коротко, щоб дата влазила в поле на телефоні. */
+function shortDay(iso: string) {
+  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+}
+
+function signed(n: number) {
+  return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
+}
+
+/** «−0.6 кг · Талія −1 см» або «без змін». */
+function diffText(t: T, d: VisitDiff) {
+  const parts = [
+    d.kg != null && d.kg !== 0 ? `${signed(d.kg)} ${t.kg}` : null,
+    ...MEASURES.filter((key) => d.sizes[key] != null && d.sizes[key] !== 0).map(
+      (key) => `${t.measures[key]} ${signed(d.sizes[key]!)} ${t.cm}`,
+    ),
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : t.noChange;
+}
+
+/** Результат між двома датами: було → стало і різниця. */
+function ResultLines({ t, from, to }: { t: T; from: VisitRow; to: VisitRow }) {
+  const d = visitDiff(from, to);
+  const line = (label: string, a: number, b: number, delta: number, unit: string) => (
+    <li key={label} className="flex justify-between gap-2">
+      <span>{label}</span>
+      <span>
+        {a} → {b} {unit}{" "}
+        <span className="font-semibold">({delta === 0 ? t.noChange : `${signed(delta)} ${unit}`})</span>
+      </span>
+    </li>
+  );
+  return (
+    <ul aria-label={t.resultTitle} className="mt-2 space-y-1 text-sm">
+      {d.kg != null ? line(t.weight, from.kg!, to.kg!, d.kg, t.kg) : null}
+      {MEASURES.filter((key) => d.sizes[key] != null).map((key) =>
+        line(t.measures[key], from.sizes[key]!, to.sizes[key]!, d.sizes[key]!, t.cm),
+      )}
+    </ul>
+  );
+}
+
+/** Невеликий графік: одна точка на кожну збережену вагу. */
+function LineChart({ values, labels }: { values: number[]; labels: string[] }) {
+  const w = 300;
+  const h = 90;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const pts = values.map((v, i) => {
-    const x = 10 + (i * (w - 20)) / Math.max(values.length - 1, 1);
-    const y = h - 12 - ((v - min) / span) * (h - 24);
-    return `${x},${y}`;
-  });
+  const r = values.length > 60 ? 1.5 : values.length > 20 ? 2.5 : 4;
+  const xy = values.map((v, i) => [
+    10 + (i * (w - 20)) / Math.max(values.length - 1, 1),
+    h - 10 - ((v - min) / span) * (h - 20),
+  ]);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mt-2 w-full">
-      <polyline fill="none" stroke="#0f766e" strokeWidth="3" points={pts.join(" ")} />
-      {values.map((v, i) => {
-        const x = 10 + (i * (w - 20)) / Math.max(values.length - 1, 1);
-        const y = h - 12 - ((v - min) / span) * (h - 24);
-        return <circle key={i} cx={x} cy={y} r="4" fill="#115e59" />;
-      })}
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      className="mt-2 h-24 w-full"
+      role="img"
+      aria-label={labels.join("; ")}
+    >
+      <polyline
+        fill="none"
+        stroke="#0f766e"
+        strokeWidth="2.5"
+        vectorEffect="non-scaling-stroke"
+        points={xy.map((p) => p.join(",")).join(" ")}
+      />
+      {xy.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill="#115e59">
+          <title>{labels[i]}</title>
+        </circle>
+      ))}
     </svg>
   );
 }
@@ -999,6 +1132,26 @@ function Icon({
       onClick={onClick}
     >
       {children}
+    </button>
+  );
+}
+
+function SmallIcon({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      className="h-6 w-7 rounded-lg border border-line bg-white text-sm leading-none disabled:opacity-30"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {label}
     </button>
   );
 }
