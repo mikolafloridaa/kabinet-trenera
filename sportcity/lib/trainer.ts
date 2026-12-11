@@ -215,6 +215,98 @@ export function latestMeasure(client: Client, key: MeasureKey) {
   return rows.at(-1) ?? null;
 }
 
+// ---- Вага і розміри: один рядок на одну дату ----
+
+export type Sizes = Partial<Record<MeasureKey, number>>;
+export type VisitRow = { date: string; kg: number | null; sizes: Sizes };
+export type VisitForm = { date: string; kg: string; sizes: Record<MeasureKey, string> };
+export type VisitError = "needDate" | "futureDate" | "needWeight" | "needPositive";
+export type VisitCheck =
+  | { ok: true; date: string; kg: number; sizes: Sizes }
+  | { ok: false; error: VisitError };
+
+/** Усі записи ваги і розмірів, зібрані по датах. Новіші зверху. */
+export function visitRows(client: Client): VisitRow[] {
+  const byDate = new Map<string, VisitRow>();
+  const rowOf = (date: string) => {
+    let row = byDate.get(date);
+    if (!row) {
+      row = { date, kg: null, sizes: {} };
+      byDate.set(date, row);
+    }
+    return row;
+  };
+  for (const w of client.weights ?? []) rowOf(w.date).kg = w.kg;
+  for (const m of client.measures ?? []) {
+    const row = rowOf(m.date);
+    for (const key of MEASURES) if (m[key] != null) row.sizes[key] = m[key];
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Поля форми для дати: числа цього дня або порожньо. */
+export function visitForm(client: Client, date: string): VisitForm {
+  const row = visitRows(client).find((r) => r.date === date);
+  const sizes = Object.fromEntries(
+    MEASURES.map((key) => [key, row?.sizes[key] != null ? String(row.sizes[key]) : ""]),
+  ) as Record<MeasureKey, string>;
+  return { date, kg: row?.kg != null ? String(row.kg) : "", sizes };
+}
+
+function positive(text: string) {
+  const n = Number(text.trim().replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Перевірка форми. Порожня або майбутня дата, порожня вага, нуль — не зберігаємо. */
+export function parseVisit(form: VisitForm, today: string): VisitCheck {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return { ok: false, error: "needDate" };
+  if (form.date > today) return { ok: false, error: "futureDate" };
+  if (!form.kg.trim()) return { ok: false, error: "needWeight" };
+  const kg = positive(form.kg);
+  if (kg == null) return { ok: false, error: "needPositive" };
+  const sizes: Sizes = {};
+  for (const key of MEASURES) {
+    const text = form.sizes[key];
+    if (!text.trim()) continue;
+    const n = positive(text);
+    if (n == null) return { ok: false, error: "needPositive" };
+    sizes[key] = n;
+  }
+  return { ok: true, date: form.date, kg, sizes };
+}
+
+/** Записати рядок дати. Нове число замінює старе, очищений розмір зникає. */
+export function saveVisit(client: Client, date: string, kg: number, sizes: Sizes): Client {
+  const weights = [...client.weights.filter((w) => w.date !== date), { date, kg }].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  const rest = client.measures.filter((m) => m.date !== date);
+  const measures = Object.keys(sizes).length
+    ? [...rest, { date, ...sizes }].sort((a, b) => a.date.localeCompare(b.date))
+    : rest;
+  return { ...client, weights, measures };
+}
+
+const DATE_LOCALE: Record<Lang, string> = {
+  uk: "uk-UA",
+  hu: "hu-HU",
+  sk: "sk-SK",
+  ro: "ro-RO",
+  en: "en-GB",
+  de: "de-DE",
+  es: "es-ES",
+};
+
+/** Дата словами, наприклад «28 листопада 2026 р.». */
+export function formatDay(iso: string, lang: Lang) {
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(parseIso(iso));
+}
+
 export function sessionLoad(session: Session) {
   return session.groups.reduce(
     (sum, g) =>

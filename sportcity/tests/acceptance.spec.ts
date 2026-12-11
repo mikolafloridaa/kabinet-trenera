@@ -24,7 +24,12 @@ function bicepsBlock(page: Page) {
   return page.locator("article").filter({ has: page.getByRole("heading", { level: 4, name: "біцепс", exact: true }) });
 }
 
-const weightButton = (page: Page) => page.getByRole("button", { name: /^Вага/ });
+// Блок «Вага і розміри» на картці: поля зверху, під ними список записів.
+const sizesBlock = (page: Page) =>
+  page.locator("section").filter({ has: page.getByRole("heading", { name: "Вага і розміри" }) });
+const visitRows = (page: Page) =>
+  sizesBlock(page).getByRole("list", { name: "Попередні записи" }).getByRole("listitem");
+const saveVisit = (page: Page) => sizesBlock(page).getByRole("button", { name: "Зберегти", exact: true });
 
 test("AC01 відкрити картку Анни і побачити план на понеділок", async ({ page }) => {
   await openCard(page, "Анна Коваль");
@@ -90,17 +95,17 @@ test("AC05 вага 63.6 на дату і графік без перезаван
   await openCard(page, "Анна Коваль");
   const points = page.locator("svg circle");
   const pointsBefore = await points.count();
+  const rowsBefore = await visitRows(page).count();
 
   // Позначка, яка зникне, якщо сторінка перезавантажиться.
   await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
 
-  await weightButton(page).click();
-  // Дата в календарі: 15-те число поточного місяця (такої дати в записах Анни немає).
-  await page.locator(".grid-cols-7").getByRole("button", { name: "15", exact: true }).click();
-  await page.getByPlaceholder("63.6").fill("63.6");
-  await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+  // Дата в полі — сьогоднішня. Такої дати в записах Анни немає.
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63.6");
+  await saveVisit(page).click();
 
-  await expect(weightButton(page)).toHaveText(/63\.6 кг/);
+  await expect(visitRows(page)).toHaveCount(rowsBefore + 1);
+  await expect(visitRows(page).first()).toContainText("63.6 кг");
   await expect(points).toHaveCount(pointsBefore + 1);
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
 });
@@ -162,30 +167,29 @@ test("AC09 коди не видно в картці і вправі", async ({ p
 
 test("AC10 вага 0 або порожньо не зберігається", async ({ page }) => {
   await openCard(page, "Анна Коваль");
-  const oldText = await weightButton(page).innerText();
+  const oldRows = await visitRows(page).allInnerTexts();
 
-  for (const value of ["0", ""]) {
-    if (!(await page.getByPlaceholder("63.6").isVisible())) await weightButton(page).click();
-    await page.getByPlaceholder("63.6").fill(value);
-    await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+  for (const [value, message] of [
+    ["0", /більшими за нуль/],
+    ["", /Впишіть вагу клієнта/],
+  ] as const) {
+    await sizesBlock(page).getByLabel("Вага, кг").fill(value);
+    await saveVisit(page).click();
 
-    await expect(page.getByText(/більшою за нуль/)).toBeVisible();
-    await expect(weightButton(page)).toHaveText(oldText);
+    await expect(sizesBlock(page).getByRole("alert")).toHaveText(message);
+    expect(await visitRows(page).allInnerTexts()).toEqual(oldRows);
   }
 });
 
-const armButton = (page: Page) => page.getByRole("button", { name: /^Об’єм руки/ });
-
-test("T11 об’єм руки 30 на дату, на кнопці сантиметри", async ({ page }) => {
+test("T11 об’єм руки 30 на дату, у рядку сантиметри", async ({ page }) => {
   await openCard(page, "Анна Коваль");
-  await expect(armButton(page)).toHaveText(/27\.5 см/);
+  await expect(visitRows(page).first()).toContainText("Об’єм руки 27.5 см");
 
-  await armButton(page).click();
-  // Дата в календарі: 15-те число поточного місяця (новіша за останній запис Анни).
-  await page.locator(".grid-cols-7").getByRole("button", { name: "15", exact: true }).click();
-  await page.getByPlaceholder("72").fill("30");
-  await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+  // Дата в полі — сьогоднішня, новіша за останній запис Анни.
+  await sizesBlock(page).getByLabel("Вага, кг").fill("63");
+  await sizesBlock(page).getByLabel("Об’єм руки, см").fill("30");
+  await saveVisit(page).click();
 
-  await expect(armButton(page)).toHaveText(/30 см/);
-  await expect(armButton(page)).not.toHaveText(/27\.5/);
+  await expect(visitRows(page).first()).toContainText("Об’єм руки 30 см");
+  await expect(visitRows(page).first()).not.toContainText("27.5");
 });

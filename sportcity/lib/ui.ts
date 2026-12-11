@@ -24,6 +24,16 @@ type Extra = {
   loadSame: string;
   vsStart: string;
   vsPrev: string;
+  sizesTitle: string;
+  dateLabel: string;
+  history: string;
+  noVisits: string;
+  editVisit: string;
+  visitSaved: string;
+  needDate: string;
+  futureDate: string;
+  needWeight: string;
+  needPositive: string;
   measures: Record<MeasureKey, string>;
   muscles: Record<MuscleId, string>;
   extraEx: Record<string, string>;
@@ -53,6 +63,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "навантаження без змін",
     vsStart: "від старту",
     vsPrev: "від минулого запису",
+    sizesTitle: "Вага і розміри",
+    dateLabel: "Дата",
+    history: "Попередні записи",
+    noVisits: "Записів ще немає.",
+    editVisit: "Виправити",
+    visitSaved: "Запис збережено.",
+    needDate: "Вкажіть дату запису.",
+    futureDate: "Дата не може бути з майбутнього.",
+    needWeight: "Впишіть вагу клієнта.",
+    needPositive: "Вага і розміри мають бути більшими за нуль.",
     measures: {
       arm: "Об’єм руки",
       leg: "Об’єм ноги",
@@ -128,6 +148,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "a terhelés nem változott",
     vsStart: "a kezdethez képest",
     vsPrev: "az előzőhöz képest",
+    sizesTitle: "Súly és méretek",
+    dateLabel: "Dátum",
+    history: "Korábbi bejegyzések",
+    noVisits: "Még nincs bejegyzés.",
+    editVisit: "Javítás",
+    visitSaved: "Bejegyzés mentve.",
+    needDate: "Adja meg a dátumot.",
+    futureDate: "A dátum nem lehet a jövőben.",
+    needWeight: "Írja be az ügyfél súlyát.",
+    needPositive: "A súlynak és a méreteknek nullánál nagyobbnak kell lenniük.",
     measures: {
       arm: "Kar körméret",
       leg: "Láb körméret",
@@ -185,6 +215,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "záťaž bez zmeny",
     vsStart: "od začiatku",
     vsPrev: "od minulého záznamu",
+    sizesTitle: "Váha a rozmery",
+    dateLabel: "Dátum",
+    history: "Predchádzajúce záznamy",
+    noVisits: "Zatiaľ žiadne záznamy.",
+    editVisit: "Opraviť",
+    visitSaved: "Záznam uložený.",
+    needDate: "Zadajte dátum záznamu.",
+    futureDate: "Dátum nemôže byť v budúcnosti.",
+    needWeight: "Zadajte váhu klienta.",
+    needPositive: "Váha a rozmery musia byť väčšie ako nula.",
     measures: {
       arm: "Objem ruky",
       leg: "Objem nohy",
@@ -242,6 +282,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "efortul e neschimbat",
     vsStart: "față de start",
     vsPrev: "față de înregistrarea trecută",
+    sizesTitle: "Greutate și dimensiuni",
+    dateLabel: "Data",
+    history: "Înregistrări anterioare",
+    noVisits: "Încă nu există înregistrări.",
+    editVisit: "Corectează",
+    visitSaved: "Înregistrare salvată.",
+    needDate: "Indicați data înregistrării.",
+    futureDate: "Data nu poate fi în viitor.",
+    needWeight: "Introduceți greutatea clientului.",
+    needPositive: "Greutatea și dimensiunile trebuie să fie mai mari decât zero.",
     measures: {
       arm: "Volum braț",
       leg: "Volum picior",
@@ -299,6 +349,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "load unchanged",
     vsStart: "from the start",
     vsPrev: "from the last entry",
+    sizesTitle: "Weight and sizes",
+    dateLabel: "Date",
+    history: "Previous entries",
+    noVisits: "No entries yet.",
+    editVisit: "Edit",
+    visitSaved: "Entry saved.",
+    needDate: "Enter the date.",
+    futureDate: "The date cannot be in the future.",
+    needWeight: "Enter the client's weight.",
+    needPositive: "Weight and sizes must be greater than zero.",
     measures: {
       arm: "Arm size",
       leg: "Leg size",
@@ -356,6 +416,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "Belastung unverändert",
     vsStart: "vom Start",
     vsPrev: "vom letzten Eintrag",
+    sizesTitle: "Gewicht und Maße",
+    dateLabel: "Datum",
+    history: "Frühere Einträge",
+    noVisits: "Noch keine Einträge.",
+    editVisit: "Korrigieren",
+    visitSaved: "Eintrag gespeichert.",
+    needDate: "Datum angeben.",
+    futureDate: "Das Datum darf nicht in der Zukunft liegen.",
+    needWeight: "Gewicht des Kunden eintragen.",
+    needPositive: "Gewicht und Maße müssen größer als null sein.",
     measures: {
       arm: "Armumfang",
       leg: "Beinumfang",
@@ -413,6 +483,16 @@ const EXTRA: Record<Lang, Extra> = {
     loadSame: "la carga no cambió",
     vsStart: "desde el inicio",
     vsPrev: "desde el último registro",
+    sizesTitle: "Peso y medidas",
+    dateLabel: "Fecha",
+    history: "Registros anteriores",
+    noVisits: "Aún no hay registros.",
+    editVisit: "Corregir",
+    visitSaved: "Registro guardado.",
+    needDate: "Indique la fecha.",
+    futureDate: "La fecha no puede ser futura.",
+    needWeight: "Escriba el peso del cliente.",
+    needPositive: "El peso y las medidas deben ser mayores que cero.",
     measures: {
       arm: "Volumen del brazo",
       leg: "Volumen de la pierna",

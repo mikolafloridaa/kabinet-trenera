@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import MusclePic from "@/components/MusclePic";
 import { LANG_LABEL } from "@/lib/i18n";
 import { copy } from "@/lib/ui";
@@ -21,24 +21,28 @@ import {
   type MuscleBlock,
   type MuscleGroup,
   type MuscleId,
-  latestMeasure,
+  type Sizes,
+  type VisitError,
+  type VisitForm,
+  formatDay,
   latestSessionDate,
-  latestWeight,
   normalizeClient,
   mondayOf,
   nextClientNum,
   parseIso,
+  parseVisit,
+  saveVisit,
   seedClients,
   sessionOf,
   toIso,
   uid,
+  visitForm,
+  visitRows,
   weekDates,
   weekdayIndex,
 } from "@/lib/trainer";
 
 type Screen = "login" | "home" | "list" | "card";
-type Popup = { kind: "weight" } | { kind: "measure"; key: MeasureKey };
-
 const MAX = 10;
 const CUSTOM = "__custom";
 
@@ -54,13 +58,6 @@ export default function TrainerApp() {
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
   const [trainDate, setTrainDate] = useState(toIso(new Date()));
-  const [popup, setPopup] = useState<Popup | null>(null);
-  const [popDate, setPopDate] = useState(toIso(new Date()));
-  const [popVal, setPopVal] = useState("");
-  const [cal, setCal] = useState(() => {
-    const n = new Date();
-    return { y: n.getFullYear(), m: n.getMonth() };
-  });
 
   const t = copy(lang);
 
@@ -245,7 +242,6 @@ export default function TrainerApp() {
                 onClick={() => {
                   setOpenNum(item.num);
                   setTrainDate(latestSessionDate(item) ?? toIso(new Date()));
-                  setPopup(null);
                   setScreen("card");
                 }}
               >
@@ -280,7 +276,6 @@ export default function TrainerApp() {
 
   // Тут клієнт точно є: копія потрібна, щоб функції нижче теж це знали.
   const openClient: Client = client;
-  const lastW = latestWeight(client);
   const monday = mondayOf(trainDate);
   const week = weekDates(monday);
   const groups = sessionOf(client, trainDate).groups;
@@ -294,41 +289,6 @@ export default function TrainerApp() {
         sessions: next.length ? [...rest, { date: trainDate, groups: next }] : rest,
       };
     });
-  }
-
-  function openWeight() {
-    setPopup({ kind: "weight" });
-    setPopDate(toIso(new Date()));
-    setPopVal(lastW ? String(lastW.kg) : "");
-  }
-
-  function openMeasure(key: MeasureKey) {
-    const last = latestMeasure(openClient, key);
-    setPopup({ kind: "measure", key });
-    setPopDate(toIso(new Date()));
-    setPopVal(last?.[key] != null ? String(last[key]) : "");
-  }
-
-  function savePopup() {
-    const n = Number(popVal.replace(",", "."));
-    if (!Number.isFinite(n) || n <= 0) {
-      flash(popup?.kind === "weight" ? t.needReps : t.needReps);
-      return;
-    }
-    if (popup?.kind === "weight") {
-      patch(openClient.num, (c) => ({
-        ...c,
-        weights: [...c.weights.filter((w) => w.date !== popDate), { date: popDate, kg: n }],
-      }));
-    } else if (popup?.kind === "measure") {
-      patch(openClient.num, (c) => {
-        const rest = c.measures.filter((row) => row.date !== popDate);
-        const same = c.measures.find((row) => row.date === popDate) ?? { date: popDate };
-        return { ...c, measures: [...rest, { ...same, [popup.key]: n }] };
-      });
-    }
-    setPopup(null);
-    flash(t.save);
   }
 
   const wDeltaPrev =
@@ -368,69 +328,12 @@ export default function TrainerApp() {
         </select>
       </div>
 
-      <div className="mt-4 grid gap-2">
-        <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white w-full text-left" onClick={openWeight}>
-          {t.weight}
-          {lastW ? ` · ${lastW.kg} ${t.kg}` : ""}
-        </button>
-        {MEASURES.map((key) => {
-          const last = latestMeasure(client, key);
-          const val = last?.[key];
-          return (
-            <button key={key} className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold w-full text-left" onClick={() => openMeasure(key)}>
-              {t.measures[key]}
-              {val != null ? ` · ${val} ${t.cm}` : ""}
-            </button>
-          );
-        })}
-      </div>
-
-      {popup ? (
-        <div className="mt-3 rounded-2xl border border-line bg-white p-4">
-          <p className="font-semibold">
-            {popup.kind === "weight" ? t.weight : t.measures[popup.key]}
-          </p>
-          <Calendar
-            year={cal.y}
-            month={cal.m}
-            selected={popDate}
-            marks={
-              popup.kind === "weight"
-                ? (client.weights ?? []).map((w) => w.date)
-                : (client.measures ?? []).filter((m) => m[popup.key] != null).map((m) => m.date)
-            }
-            onMonth={(y, m) => setCal({ y, m })}
-            onPick={(iso) => {
-              setPopDate(iso);
-              if (popup.kind === "weight") {
-                const found = (client.weights ?? []).find((w) => w.date === iso);
-                setPopVal(found ? String(found.kg) : "");
-              } else {
-                const found = (client.measures ?? []).find((m) => m.date === iso);
-                setPopVal(found?.[popup.key] != null ? String(found[popup.key]) : "");
-              }
-            }}
-          />
-          <p className="mt-2 text-sm text-muted">
-            {popDate} · {t.days[weekdayIndex(popDate)]}
-          </p>
-          <input
-            className="w-full rounded-2xl border border-line bg-white px-3.5 py-3 mt-2"
-            inputMode="decimal"
-            value={popVal}
-            onChange={(e) => setPopVal(e.target.value)}
-            placeholder={popup.kind === "weight" ? "63.6" : "72"}
-          />
-          <div className="mt-3 flex gap-2">
-            <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white flex-1" onClick={savePopup}>
-              {t.save}
-            </button>
-            <button className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold flex-1" onClick={() => setPopup(null)}>
-              {t.close}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <WeightSizes
+        key={client.num}
+        client={client}
+        lang={lang}
+        onSave={(date, kg, sizes) => patch(openClient.num, (c) => saveVisit(c, date, kg, sizes))}
+      />
 
       <section className="mt-6 space-y-4">
         <div className="rounded-2xl border border-line bg-white p-4">
@@ -920,68 +823,124 @@ function BlockCard({
   );
 }
 
-function Calendar({
-  year,
-  month,
-  selected,
-  marks,
-  onMonth,
-  onPick,
+function WeightSizes({
+  client,
+  lang,
+  onSave,
 }: {
-  year: number;
-  month: number;
-  selected: string;
-  marks: string[];
-  onMonth: (y: number, m: number) => void;
-  onPick: (iso: string) => void;
+  client: Client;
+  lang: Lang;
+  onSave: (date: string, kg: number, sizes: Sizes) => void;
 }) {
-  const first = new Date(year, month, 1);
-  const pad = (first.getDay() + 6) % 7;
-  const count = new Date(year, month + 1, 0).getDate();
-  const cells = [...Array.from({ length: pad }, () => null), ...Array.from({ length: count }, (_, i) => i + 1)];
+  const t = copy(lang);
+  const today = toIso(new Date());
+  const [form, setForm] = useState<VisitForm>(() => visitForm(client, today));
+  const [error, setError] = useState<VisitError | null>(null);
+  const [saved, setSaved] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const rows = visitRows(client);
+
+  function pickDate(date: string) {
+    setError(null);
+    setSaved(false);
+    setForm(date ? visitForm(client, date) : { ...form, date });
+  }
+
+  function save() {
+    const check = parseVisit(form, today);
+    setSaved(false);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    setError(null);
+    onSave(check.date, check.kg, check.sizes);
+    setSaved(true);
+  }
+
+  const field = "mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3";
+
   return (
-    <div className="mt-3 rounded-2xl border border-line p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <button
-          className="rounded-xl border border-line px-3 py-1"
-          onClick={() => {
-            const d = new Date(year, month - 1, 1);
-            onMonth(d.getFullYear(), d.getMonth());
-          }}
-        >
-          ←
+    <section className="mt-4 rounded-2xl border border-line bg-white p-4">
+      <h2 className="text-xl font-bold">{t.sizesTitle}</h2>
+
+      <div ref={formRef} className="mt-3 grid gap-2">
+        <label className="block text-sm">
+          <span className="text-muted">{t.dateLabel}</span>
+          <input type="date" className={field} max={today} value={form.date} onChange={(e) => pickDate(e.target.value)} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">
+            {t.weight}, {t.kg}
+          </span>
+          <input
+            className={field}
+            inputMode="decimal"
+            placeholder="63.6"
+            value={form.kg}
+            onChange={(e) => setForm({ ...form, kg: e.target.value })}
+          />
+        </label>
+        {MEASURES.map((key: MeasureKey) => (
+          <label key={key} className="block text-sm">
+            <span className="text-muted">
+              {t.measures[key]}, {t.cm}
+            </span>
+            <input
+              className={field}
+              inputMode="decimal"
+              value={form.sizes[key]}
+              onChange={(e) => setForm({ ...form, sizes: { ...form.sizes, [key]: e.target.value } })}
+            />
+          </label>
+        ))}
+        <button className="mt-1 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white" onClick={save}>
+          {t.save}
         </button>
-        <span className="font-semibold">
-          {month + 1}.{year}
-        </span>
-        <button
-          className="rounded-xl border border-line px-3 py-1"
-          onClick={() => {
-            const d = new Date(year, month + 1, 1);
-            onMonth(d.getFullYear(), d.getMonth());
-          }}
-        >
-          →
-        </button>
+        {error ? (
+          <p role="alert" className="text-sm text-warn">
+            {t[error]}
+          </p>
+        ) : null}
+        {saved ? (
+          <p role="status" className="text-sm text-brand">
+            {t.visitSaved}
+          </p>
+        ) : null}
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs">
-        {cells.map((day, i) => {
-          if (!day) return <span key={`e${i}`} />;
-          const iso = toIso(new Date(year, month, day));
-          const on = iso === selected;
-          const marked = marks.includes(iso);
-          return (
-            <button
-              key={iso}
-              className={`rounded-lg py-2 ${on ? "bg-brand font-semibold text-white" : marked ? "bg-soft font-semibold" : ""}`}
-              onClick={() => onPick(iso)}
-            >
-              {day}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+
+      <h3 className="mt-5 font-semibold">{t.history}</h3>
+      {rows.length ? (
+        <ul aria-label={t.history} className="mt-2 divide-y divide-line">
+          {rows.map((row) => (
+            <li key={row.date} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="text-sm">
+                <p className="font-semibold">{formatDay(row.date, lang)}</p>
+                <p>
+                  {[
+                    row.kg != null ? `${row.kg} ${t.kg}` : `— ${t.kg}`,
+                    ...MEASURES.filter((key) => row.sizes[key] != null).map(
+                      (key) => `${t.measures[key]} ${row.sizes[key]} ${t.cm}`,
+                    ),
+                  ].join(" · ")}
+                </p>
+              </div>
+              <button
+                className="shrink-0 rounded-2xl border border-line bg-white px-3 py-2 text-sm font-semibold"
+                onClick={() => {
+                  pickDate(row.date);
+                  formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {t.editVisit}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted">{t.noVisits}</p>
+      )}
+    </section>
   );
 }
 
