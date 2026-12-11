@@ -173,3 +173,19 @@ test("AC10 вага 0 або порожньо не зберігається", as
     await expect(weightButton(page)).toHaveText(oldText);
   }
 });
+
+const armButton = (page: Page) => page.getByRole("button", { name: /^Об’єм руки/ });
+
+test("T11 об’єм руки 30 на дату, на кнопці сантиметри", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  await expect(armButton(page)).toHaveText(/27\.5 см/);
+
+  await armButton(page).click();
+  // Дата в календарі: 15-те число поточного місяця (новіша за останній запис Анни).
+  await page.locator(".grid-cols-7").getByRole("button", { name: "15", exact: true }).click();
+  await page.getByPlaceholder("72").fill("30");
+  await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+
+  await expect(armButton(page)).toHaveText(/30 см/);
+  await expect(armButton(page)).not.toHaveText(/27\.5/);
+});
