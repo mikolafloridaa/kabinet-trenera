@@ -1,20 +1,20 @@
+import ClientSearch from "@/components/ClientSearch";
 import PageFrame from "@/components/ui/PageFrame";
 import { goalLabel } from "@/components/ui/goals";
 import { getClients } from "@/lib/data";
 
 export default function ClientsPage() {
-  const clients = getClients();
+  // У шматок пошуку йдуть лише ім’я і слово цілі: коди цілей туди не потрапляють.
+  const clients = getClients().map((client) => ({
+    id: client.id,
+    name: client.name,
+    goalText: goalLabel(client.goal) ?? "ціль не вказана",
+  }));
 
   return (
     <PageFrame title="Список клієнтів">
       <p>Тут будуть усі клієнти тренера й анкета нового клієнта.</p>
-      <ul>
-        {clients.map((client) => (
-          <li key={client.id}>
-            {client.name} — {goalLabel(client.goal) ?? "ціль не вказана"}
-          </li>
-        ))}
-      </ul>
+      <ClientSearch clients={clients} />
       <div>Анкета «Додати клієнта» з’явиться тут</div>
     </PageFrame>
   );
