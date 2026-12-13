@@ -1,10 +1,6 @@
+import PageFrame from "@/components/ui/PageFrame";
+import { goalLabel } from "@/components/ui/goals";
 import { getClient, getWeights } from "@/lib/data";
-
-const goalLabels: Record<string, string> = {
-  lose: "схуднути",
-  gain: "набрати",
-  keep: "тримати форму",
-};
 
 function formatDate(date: string) {
   const [y, m, d] = date.split("-");
@@ -16,15 +12,14 @@ export default function ClientCardPage() {
   const weights = client ? getWeights(client.id) : [];
 
   return (
-    <main className="p-6">
-      <h1 className="text-2xl font-semibold">Картка клієнта</h1>
+    <PageFrame title="Картка клієнта">
       <p>Тут буде одна людина: її дані або тренування.</p>
       <section>
         <h2>Дані клієнта</h2>
         {client ? (
           <>
             <p>{client.name}</p>
-            <p>Ціль: {goalLabels[client.goal] ?? "не вказана"}</p>
+            <p>Ціль: {goalLabel(client.goal) ?? "не вказана"}</p>
             <h3>Вага</h3>
             {weights.length > 0 ? (
               <ul>
@@ -43,6 +38,6 @@ export default function ClientCardPage() {
         )}
       </section>
       <div>Тренування</div>
-    </main>
+    </PageFrame>
   );
 }
