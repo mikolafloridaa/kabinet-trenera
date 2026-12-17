@@ -33,8 +33,7 @@ export default async function ClientsPage({
         }));
 
   return (
-    <PageFrame title="Список клієнтів">
-      <p>Тут будуть усі клієнти тренера й анкета нового клієнта.</p>
+    <PageFrame title="Список клієнтів" narrow backHref="/menu">
       {state === "loading" ? (
         <ClientsSkeleton />
       ) : state === "error" ? (

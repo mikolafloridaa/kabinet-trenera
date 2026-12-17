@@ -14,9 +14,9 @@ export default function ErrorState({ message }: { message: string }) {
   }
 
   return (
-    <div role="alert" className="mt-6 rounded-2xl border border-line bg-card p-6 text-center">
-      <p className="text-warn">{message}</p>
-      <OutlineButton type="button" onClick={retry} className="mt-4">
+    <div role="alert" className="mt-6 rounded-card border border-line bg-card p-card text-center">
+      <p className="text-body text-warn">{message}</p>
+      <OutlineButton type="button" onClick={retry} className="mt-gap">
         Спробувати ще раз
       </OutlineButton>
     </div>
