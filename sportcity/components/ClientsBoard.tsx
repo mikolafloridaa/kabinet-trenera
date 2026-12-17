@@ -14,8 +14,16 @@ type Added = ClientListItem & { measure: NewClient["measure"] };
 
 export default function ClientsBoard({ initialClients }: { initialClients: ClientListItem[] }) {
   const [added, setAdded] = useState<Added[]>([]);
+  // Кошик прибирає людину лише з цього списку на сторінці. Після оновлення сторінки всі на місці.
+  const [removedIds, setRemovedIds] = useState<number[]>([]);
 
-  const clients = [...initialClients, ...added].sort((a, b) => a.name.localeCompare(b.name, "uk"));
+  const clients = [...initialClients, ...added]
+    .filter((c) => !removedIds.includes(c.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "uk"));
+
+  function remove(id: number) {
+    setRemovedIds((prev) => [...prev, id]);
+  }
 
   function add(client: NewClient) {
     setAdded((prev) => {
@@ -51,7 +59,7 @@ export default function ClientsBoard({ initialClients }: { initialClients: Clien
           }
         />
       ) : (
-        <ClientSearch clients={clients} />
+        <ClientSearch clients={clients} onRemove={remove} />
       )}
       <AddClientForm onAdd={add} />
     </>
