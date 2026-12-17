@@ -18,10 +18,6 @@ export default function ClientSearch({ clients }: { clients: ClientListItem[] })
     ? clients.filter((c) => c.name.toLocaleLowerCase("uk").includes(needle))
     : clients;
 
-  if (clients.length === 0) {
-    return <p>Ще немає жодного клієнта</p>;
-  }
-
   return (
     <div>
       <label>

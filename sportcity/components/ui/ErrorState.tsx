@@ -1,0 +1,24 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { OutlineButton } from "@/components/ui/Buttons";
+
+/** Збій: напис і кнопка, яка ще раз відкриває цю саму сторінку. */
+export default function ErrorState({ message }: { message: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  function retry() {
+    router.replace(pathname);
+    router.refresh();
+  }
+
+  return (
+    <div role="alert" className="mt-6 rounded-2xl border border-line bg-card p-6 text-center">
+      <p className="text-warn">{message}</p>
+      <OutlineButton type="button" onClick={retry} className="mt-4">
+        Спробувати ще раз
+      </OutlineButton>
+    </div>
+  );
+}

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import AddClientForm, { type NewClient } from "@/components/AddClientForm";
 import ClientSearch, { type ClientListItem } from "@/components/ClientSearch";
+import { PrimaryButton } from "@/components/ui/Buttons";
+import EmptyState from "@/components/ui/EmptyState";
 import { goalLabel } from "@/components/ui/goals";
 
 // Список клієнтів разом з анкетою: новий клієнт одразу стає в той самий список.
@@ -30,9 +32,27 @@ export default function ClientsBoard({ initialClients }: { initialClients: Clien
     });
   }
 
+  // «Додати клієнта» на порожній полиці веде до анкети нижче, на цій самій сторінці.
+  function goToForm() {
+    const field = document.getElementById("add-client-name");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  }
+
   return (
     <>
-      <ClientSearch clients={clients} />
+      {clients.length === 0 ? (
+        <EmptyState
+          message="Ще немає жодного клієнта"
+          action={
+            <PrimaryButton type="button" onClick={goToForm}>
+              Додати клієнта
+            </PrimaryButton>
+          }
+        />
+      ) : (
+        <ClientSearch clients={clients} />
+      )}
       <AddClientForm onAdd={add} />
     </>
   );

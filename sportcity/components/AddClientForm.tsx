@@ -135,6 +135,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
         <label className="block">
           <span>Ім’я</span>
           <input
+            id="add-client-name"
             className="mt-1 block w-full rounded-2xl border border-line bg-white px-3.5 py-3"
             value={name}
             aria-invalid={!!errors.name}
