@@ -27,7 +27,7 @@
 | 9 | Однакове правило «стан з адреси лише під час роботи на комп’ютері» записане двічі | `sportcity/app/clients/page.tsx`, `sportcity/lib/viewState.ts` | 2 | Середній | Сторінка `/clients` має брати `pickViewState` з `lib/viewState.ts` | Claude | Відкрито |
 | 10 | Незбережені зміни, яких немає в жодному коміті: у `TrainerApp.tsx` майже 400 рядків змін, ще `trainer.ts` і `ui.ts`. Незрозуміло, до якої задачі вони належать | `sportcity/components/TrainerApp.tsx`, `sportcity/lib/trainer.ts`, `sportcity/lib/ui.ts` | 5 | Середній | Звірити з T17 і T18. Закомітити окремим кроком або повернути | Claude | Відкрито |
 | 11 | `lib/extra.ts` ніде не використовується. У ньому чат, харчування, сповіщення й події, яких немає в жодній задачі. Файл не в git | `sportcity/lib/extra.ts` | 3 | Низький | Перенести в чернетки поза `sportcity` або прибрати з дозволу власника | Claude | Відкрито |
-| 12 | Сірі смужки списку і картки лежать у двох майже однакових файлах. `CLAUDE.md` каже виносити те, що повторюється двічі | `sportcity/components/ClientsSkeleton.tsx`, `sportcity/components/ClientCardSkeleton.tsx` | 2 | Низький | Одна складова «кілька смужок» у `components/ui/` з вибором кількості й висоти | Claude | Відкрито |
+| 12 | Сірі смужки списку і картки лежать у двох майже однакових файлах. `CLAUDE.md` каже виносити те, що повторюється двічі | `sportcity/components/ClientsSkeleton.tsx`, `sportcity/components/ClientCardSkeleton.tsx` | 2 | Низький | Одна складова «кілька смужок» у `components/ui/` з вибором кількості й висоти | Claude | Виправлено, коміт `1b4d894` |
 
 ## Відхилені
 
