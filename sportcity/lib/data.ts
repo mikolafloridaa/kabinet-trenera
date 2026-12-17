@@ -172,3 +172,23 @@ export function getSessionPlanByDate(clientId: number, date: string): SessionPla
   const session = sessions.find((s) => s.client_id === clientId && s.date === date);
   return session ? getSessionPlan(session.id) : undefined;
 }
+
+// ---------- Слова викладача в адресі ----------
+// ?simulate=slow   — сірі смужки 2 секунди, потім звичайні дані.
+// ?simulate=empty  — порожній вигляд.
+// ?simulate=error  — збій і кнопка «Спробувати ще раз».
+// Працює лише під час npm run dev. У зібраному сайті ці слова нічого не змінюють.
+
+export type ScreenState = "empty" | "error" | "success";
+
+const SLOW_MS = 2000;
+
+/** Читає слово simulate з адреси. Для slow чекає 2 секунди і віддає звичайні дані. */
+export async function applySimulate(value: string | string[] | undefined): Promise<ScreenState> {
+  if (process.env.NODE_ENV !== "development") return "success";
+  if (value === "slow") {
+    await new Promise((resolve) => setTimeout(resolve, SLOW_MS));
+    return "success";
+  }
+  return value === "empty" || value === "error" ? value : "success";
+}
