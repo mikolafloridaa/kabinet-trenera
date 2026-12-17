@@ -1,15 +1,37 @@
+import ClientCardSkeleton from "@/components/ClientCardSkeleton";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
 import { goalLabel } from "@/components/ui/goals";
 import { getClient, getWeights } from "@/lib/data";
+import { pickViewState } from "@/lib/viewState";
 
 function formatDate(date: string) {
   const [y, m, d] = date.split("-");
   return `${d}.${m}.${y}`;
 }
 
-export default function ClientCardPage() {
-  const client = getClient(1);
+// Стани картки: /clients/1?state=loading | empty | error — лише під час npm run dev.
+export default async function ClientCardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const state = pickViewState((await searchParams).state);
+  const client = state === "empty" ? undefined : getClient(1);
   const weights = client ? getWeights(client.id) : [];
+
+  if (state === "loading" || state === "error") {
+    return (
+      <PageFrame title="Картка клієнта">
+        {state === "loading" ? (
+          <ClientCardSkeleton />
+        ) : (
+          <ErrorState message="Не вдалося відкрити картку клієнта." />
+        )}
+      </PageFrame>
+    );
+  }
 
   return (
     <PageFrame title="Картка клієнта">
@@ -34,7 +56,7 @@ export default function ClientCardPage() {
             )}
           </>
         ) : (
-          <p>Клієнта не знайдено.</p>
+          <EmptyState message="Клієнта не знайдено." />
         )}
       </section>
       <div>Тренування</div>
