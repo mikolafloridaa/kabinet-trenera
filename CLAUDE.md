@@ -87,3 +87,10 @@
 - "use client" — тільки для компонентів, яким це справді потрібно
 - Базові компоненти — у components/ui/. Перед створенням нового елемента перевір, чи немає готового в components/ui/
 - Не копіюй розмітку між екранами: повторюється двічі — винось у компонент
+- Кожен екран з даними має стани Loading, Empty, Error, Success
+- Для Loading — Skeleton, для Empty — EmptyState, для Error — ErrorState з components/ui/
+
+## Дизайн
+- Дизайн-токени — у docs/DESIGN.md і CSS-змінних у app/globals.css
+- Нові кольори і розміри не вигадуй — тільки токени
+- Макети екранів — у docs/design/
