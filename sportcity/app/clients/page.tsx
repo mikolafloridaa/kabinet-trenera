@@ -1,7 +1,7 @@
 import ClientsBoard from "@/components/ClientsBoard";
-import ClientsSkeleton from "@/components/ClientsSkeleton";
 import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
+import SkeletonLines from "@/components/ui/SkeletonLines";
 import { goalLabel } from "@/components/ui/goals";
 import { getClients } from "@/lib/data";
 
@@ -35,7 +35,11 @@ export default async function ClientsPage({
   return (
     <PageFrame title="Список клієнтів" narrow backHref="/menu">
       {state === "loading" ? (
-        <ClientsSkeleton />
+        <SkeletonLines
+          testId="clients-skeleton"
+          // Плашка пошуку і кілька рядків імен.
+          lines={["h-12 w-full", "h-6 w-2/3", "h-6 w-1/2", "h-6 w-3/5", "h-6 w-2/5"]}
+        />
       ) : state === "error" ? (
         <ErrorState message="Не вдалося відкрити список клієнтів." />
       ) : (

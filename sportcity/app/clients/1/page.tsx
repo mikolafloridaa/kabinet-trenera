@@ -1,7 +1,7 @@
-import ClientCardSkeleton from "@/components/ClientCardSkeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
+import SkeletonLines from "@/components/ui/SkeletonLines";
 import { goalLabel } from "@/components/ui/goals";
 import { getClient, getWeights } from "@/lib/data";
 import { pickViewState } from "@/lib/viewState";
@@ -25,7 +25,11 @@ export default async function ClientCardPage({
     return (
       <PageFrame title="Картка клієнта">
         {state === "loading" ? (
-          <ClientCardSkeleton />
+          <SkeletonLines
+            testId="client-card-skeleton"
+            // Ім’я, ціль і кілька рядків ваги.
+            lines={["h-7 w-1/2", "h-5 w-1/3", "h-5 w-2/5", "h-5 w-3/5", "h-5 w-1/2"]}
+          />
         ) : (
           <ErrorState message="Не вдалося відкрити картку клієнта." />
         )}
