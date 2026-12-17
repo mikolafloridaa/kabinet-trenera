@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PrimaryLink } from "@/components/ui/Buttons";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
@@ -66,7 +67,10 @@ async function ClientCardContent({ searchParams }: { searchParams: SearchParams 
             )}
           </>
         ) : (
-          <EmptyState message="Клієнта не знайдено." />
+          <EmptyState
+            message="Клієнта не знайдено."
+            action={<PrimaryLink href="/clients">Додати клієнта</PrimaryLink>}
+          />
         )}
       </section>
       <div>Тренування</div>

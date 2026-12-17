@@ -32,3 +32,20 @@ test("Картка клієнта Success: звичайна адреса пок�
   await page.goto("/clients/1");
   await expect(page.getByText("Анна Коваль")).toBeVisible();
 });
+
+test("Картка клієнта Empty: кнопка «Додати клієнта» відкриває список /clients", async ({ page }) => {
+  await page.goto("/clients/1?simulate=empty");
+  await expect(page.getByText("Клієнта не знайдено.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Додати клієнта" }).click();
+  await expect(page).toHaveURL("/clients");
+  await expect(page.getByRole("heading", { name: "Список клієнтів" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(6);
+});
+
+test("Картка клієнта Success: у звичайній картці Анни немає кнопки «Додати клієнта»", async ({ page }) => {
+  await page.goto("/clients/1");
+  await expect(page.getByText("Анна Коваль")).toBeVisible();
+  await expect(page.getByText("Клієнта не знайдено.")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Додати клієнта" })).toHaveCount(0);
+});
