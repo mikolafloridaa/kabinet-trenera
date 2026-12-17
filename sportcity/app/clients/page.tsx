@@ -4,23 +4,17 @@ import PageFrame from "@/components/ui/PageFrame";
 import SkeletonLines from "@/components/ui/SkeletonLines";
 import { goalLabel } from "@/components/ui/goals";
 import { getClients } from "@/lib/data";
+import { pickViewState } from "@/lib/viewState";
 
 // Стани екрана за розділом UI States у docs/PROJECT_DESIGN.md.
-// Для перевірки: /clients?state=loading | empty | error.
-// Це працює лише в режимі розробки (npm run dev). У зібраному сайті слово в адресі нічого не змінює.
-type ViewState = "loading" | "empty" | "error" | "success";
-
-function pickState(value: string | string[] | undefined): ViewState {
-  if (process.env.NODE_ENV !== "development") return "success";
-  return value === "loading" || value === "empty" || value === "error" ? value : "success";
-}
+// Для перевірки: /clients?state=loading | empty | error — лише під час npm run dev.
 
 export default async function ClientsPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const state = pickState((await searchParams).state);
+  const state = pickViewState((await searchParams).state);
 
   // У шматок списку йдуть лише ім’я і слово цілі: коди цілей туди не потрапляють.
   const clients =
