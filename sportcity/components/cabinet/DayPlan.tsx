@@ -6,7 +6,8 @@ import MusclePic from "@/components/MusclePic";
 import { PrimaryButton } from "@/components/ui/Buttons";
 import { Icon } from "@/components/ui/IconButtons";
 import { countDone, moveItem, type T } from "@/lib/cabinet";
-import { GROUPS, uid, type GroupPlan, type MuscleGroup } from "@/lib/trainer";
+import { uid } from "@/lib/ids";
+import { GROUPS, type GroupPlan, type MuscleGroup } from "@/lib/types";
 
 /** План дня: групи м’язів, підсумок «виконано» і порожній стан. */
 export default function DayPlan({

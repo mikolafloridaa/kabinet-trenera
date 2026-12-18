@@ -1,6 +1,7 @@
 import WeightSizes from "@/components/cabinet/WeightSizes";
 import type { T } from "@/lib/cabinet";
-import { GOAL_IDS, type Client, type GoalId, type Lang, type Sizes } from "@/lib/trainer";
+import { GOAL_IDS, type Client, type GoalId, type Lang } from "@/lib/types";
+import type { Sizes } from "@/lib/visits";
 
 /** Перші двері: ціль клієнта, вага і розміри. */
 export default function ClientDataDoor({

@@ -10,19 +10,17 @@ import { PrimaryButton } from "@/components/ui/Buttons";
 import { putBodyPhoto, shrinkPhoto } from "@/lib/photos";
 import { useBodyPhotos } from "@/lib/useBodyPhotos";
 import { copy } from "@/lib/ui";
+import { formatDay, toIso } from "@/lib/dates";
+import type { Client, Lang } from "@/lib/types";
 import {
   changeVisitDate,
-  formatDay,
   parseVisit,
-  toIso,
   visitForm,
   visitRows,
-  type Client,
-  type Lang,
   type Sizes,
   type VisitError,
   type VisitForm,
-} from "@/lib/trainer";
+} from "@/lib/visits";
 
 /** Розділ «Вага і розміри»: запис, фото, графік, результат та історія. */
 export default function WeightSizes({

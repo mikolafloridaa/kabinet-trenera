@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { exercisePhoto } from "@/lib/trainer";
+import { exercisePhoto } from "@/lib/catalog";
 
 // Малюнок руху зліва в рядку вправи. Немає малюнка — немає і рамки.
 export default function ExercisePic({ catalogId, alt }: { catalogId: string; alt: string }) {

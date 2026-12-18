@@ -1,14 +1,8 @@
 // Записи кабінету в пам’яті браузера (localStorage). Бази даних тут немає.
 
-import {
-  LANGS,
-  LANG_KEY,
-  STORAGE_KEY,
-  normalizeClient,
-  seedClients,
-  type Client,
-  type Lang,
-} from "@/lib/trainer";
+import { normalizeClient, seedClients } from "@/lib/clients";
+import { LANG_KEY, STORAGE_KEY } from "@/lib/storageKeys";
+import { LANGS, type Client, type Lang } from "@/lib/types";
 
 export const SERVER_CLIENTS = seedClients();
 

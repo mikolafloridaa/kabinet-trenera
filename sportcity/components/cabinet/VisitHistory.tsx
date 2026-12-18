@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { diffText, visitLine, type T } from "@/lib/cabinet";
-import { formatDay, visitDiff, type Lang, type VisitRow } from "@/lib/trainer";
+import { formatDay } from "@/lib/dates";
+import type { Lang } from "@/lib/types";
+import { visitDiff, type VisitRow } from "@/lib/visits";
 
 /** Історія записів: фото, дата, числа, зміна з минулого разу і «Змінити». */
 export default function VisitHistory({

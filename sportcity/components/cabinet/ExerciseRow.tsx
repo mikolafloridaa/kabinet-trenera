@@ -1,7 +1,7 @@
 import ExercisePic from "@/components/ExercisePic";
 import { SmallIcon } from "@/components/ui/IconButtons";
 import { exerciseName, type T } from "@/lib/cabinet";
-import type { Exercise } from "@/lib/trainer";
+import type { Exercise } from "@/lib/types";
 
 /** Рядок вправи: малюнок, назва, підходи × повтори, виконано, порядок. */
 export default function ExerciseRow({

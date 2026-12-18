@@ -1,5 +1,5 @@
 import type { T } from "@/lib/cabinet";
-import type { Client } from "@/lib/trainer";
+import type { Client } from "@/lib/types";
 
 /** Список клієнтів: рядок відкриває картку, червона кнопка видаляє. */
 export default function ClientList({

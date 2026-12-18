@@ -14,7 +14,7 @@ import {
   positiveNumber,
   type T,
 } from "@/lib/cabinet";
-import type { Exercise, MuscleBlock } from "@/lib/trainer";
+import type { Exercise, MuscleBlock } from "@/lib/types";
 
 /** Блок одного м’яза: вправи, їх порядок і форма нової вправи. */
 export default function BlockCard({

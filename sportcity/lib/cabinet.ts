@@ -2,27 +2,21 @@
 // Беруть дані й повертають результат. Екран лише показує його.
 
 import { copy } from "@/lib/ui";
+import { CATALOG } from "@/lib/catalog";
+import { nextClientNum } from "@/lib/clients";
+import { parseIso, toIso, weekDates, weekdayIndex } from "@/lib/dates";
+import { uid } from "@/lib/ids";
 import {
-  CATALOG,
   MEASURES,
-  nextClientNum,
-  parseIso,
-  saveVisit,
-  toIso,
-  uid,
-  weekDates,
-  weekdayIndex,
   type Client,
   type Exercise,
   type GoalId,
   type GroupPlan,
   type MuscleBlock,
   type MuscleId,
-  type NewClientCheck,
-  type VisitDiff,
-  type VisitRow,
   type WeightEntry,
-} from "@/lib/trainer";
+} from "@/lib/types";
+import { saveVisit, type NewClientCheck, type VisitDiff, type VisitRow } from "@/lib/visits";
 
 export type T = ReturnType<typeof copy>;
 export type CatalogItem = (typeof CATALOG)[number];

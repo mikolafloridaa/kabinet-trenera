@@ -1,5 +1,5 @@
 import { LANG_LABEL } from "@/lib/i18n";
-import { LANGS, type Lang } from "@/lib/trainer";
+import { LANGS, type Lang } from "@/lib/types";
 
 /** Вибір мови екрана. */
 export default function LangBar({ lang, onLang }: { lang: Lang; onLang: (l: Lang) => void }) {

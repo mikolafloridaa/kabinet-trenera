@@ -4,7 +4,9 @@ import { useState } from "react";
 import BlockCard from "@/components/cabinet/BlockCard";
 import { OutlineButton } from "@/components/ui/Buttons";
 import { moveItem, type T } from "@/lib/cabinet";
-import { MUSCLES_OF, uid, type GroupPlan, type MuscleId } from "@/lib/trainer";
+import { MUSCLES_OF } from "@/lib/catalog";
+import { uid } from "@/lib/ids";
+import type { GroupPlan, MuscleId } from "@/lib/types";
 
 /** Блоки м’язів усередині однієї групи. */
 export default function GroupBlocks({

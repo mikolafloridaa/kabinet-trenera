@@ -1,4 +1,4 @@
-import type { MuscleGroup } from "@/lib/trainer";
+import type { MuscleGroup } from "@/lib/types";
 
 export default function MusclePic({ group }: { group: MuscleGroup }) {
   return (

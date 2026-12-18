@@ -1,4 +1,4 @@
-import { GOAL_IDS, type GoalId, type Lang, type MuscleGroup } from "./trainer";
+import { GOAL_IDS, type GoalId, type Lang, type MuscleGroup } from "./types";
 
 export const LANG_LABEL: Record<Lang, string> = {
   uk: "Українська",

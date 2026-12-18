@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { PrimaryButton } from "@/components/ui/Buttons";
 import { goalLabel } from "@/lib/i18n";
-import { GOAL_IDS, type GoalId } from "@/lib/trainer";
+import { GOAL_IDS, type GoalId } from "@/lib/types";
 
 // Анкета «Додати клієнта» за docs/FORMS.md.
 

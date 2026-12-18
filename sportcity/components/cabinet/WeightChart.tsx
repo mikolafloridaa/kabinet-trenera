@@ -1,7 +1,8 @@
 import LineChart from "@/components/cabinet/LineChart";
 import { weightSay, weightTrend } from "@/lib/cabinet";
 import { copy } from "@/lib/ui";
-import { formatDay, type Client, type Lang } from "@/lib/trainer";
+import { formatDay } from "@/lib/dates";
+import type { Client, Lang } from "@/lib/types";
 
 /** Графік ваги всередині розділу «Вага і розміри». Від двох записів. */
 export default function WeightChart({ client, lang }: { client: Client; lang: Lang }) {

@@ -1,6 +1,7 @@
 import { FIELD } from "@/components/cabinet/fieldClass";
 import { pickResultRange, shortDay, signed, type T } from "@/lib/cabinet";
-import { MEASURES, visitDiff, type VisitRow } from "@/lib/trainer";
+import { MEASURES } from "@/lib/types";
+import { visitDiff, type VisitRow } from "@/lib/visits";
 
 /** «Результат»: дві збережені дати і різниця між ними. */
 export default function VisitResult({

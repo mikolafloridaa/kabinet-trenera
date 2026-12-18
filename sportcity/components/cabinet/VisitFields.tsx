@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
 import { FIELD, FIELD_BASE } from "@/components/cabinet/fieldClass";
 import type { T } from "@/lib/cabinet";
-import { MEASURES, type MeasureKey, type VisitForm } from "@/lib/trainer";
+import { MEASURES, type MeasureKey } from "@/lib/types";
+import type { VisitForm } from "@/lib/visits";
 
 /** Поля запису: дата, вага і п’ять розмірів. */
 export default function VisitFields({

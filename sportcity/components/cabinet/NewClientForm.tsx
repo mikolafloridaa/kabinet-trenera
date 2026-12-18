@@ -1,6 +1,8 @@
 import { PrimaryButton } from "@/components/ui/Buttons";
 import type { T } from "@/lib/cabinet";
-import { GOAL_IDS, MEASURES, toIso, type GoalId, type VisitForm } from "@/lib/trainer";
+import { toIso } from "@/lib/dates";
+import { GOAL_IDS, MEASURES, type GoalId } from "@/lib/types";
+import type { VisitForm } from "@/lib/visits";
 
 /** Анкета «Додати клієнта» завжди відкрита. Стан анкети тримає TrainerApp. */
 export default function NewClientForm({

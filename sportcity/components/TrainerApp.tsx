@@ -17,21 +17,10 @@ import { addNewClient, shiftedDay, withSession } from "@/lib/cabinet";
 import { SERVER_CLIENTS, listenBrowser, readClients, readLang, writeCabinet } from "@/lib/cabinet-store";
 import { deleteBodyPhotos } from "@/lib/photos";
 import { copy } from "@/lib/ui";
-import {
-  checkNewClient,
-  emptyVisitForm,
-  latestSessionDate,
-  mondayOf,
-  saveVisit,
-  sessionOf,
-  toIso,
-  weekDates,
-  type Client,
-  type GoalId,
-  type GroupPlan,
-  type Lang,
-  type VisitForm,
-} from "@/lib/trainer";
+import { mondayOf, toIso, weekDates } from "@/lib/dates";
+import { latestSessionDate, sessionOf } from "@/lib/sessions";
+import type { Client, GoalId, GroupPlan, Lang } from "@/lib/types";
+import { checkNewClient, emptyVisitForm, saveVisit, type VisitForm } from "@/lib/visits";
 
 type Screen = "login" | "home" | "list" | "card";
 

@@ -1,5 +1,5 @@
 import { I18N } from "./i18n";
-import type { Lang, MeasureKey, MuscleId } from "./trainer";
+import type { Lang, MeasureKey, MuscleId } from "./types";
 
 type Extra = {
   close: string;

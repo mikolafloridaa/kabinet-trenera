@@ -1,7 +1,7 @@
 import DayPlan from "@/components/cabinet/DayPlan";
 import { OutlineButton } from "@/components/ui/Buttons";
 import type { T } from "@/lib/cabinet";
-import type { GroupPlan } from "@/lib/trainer";
+import type { GroupPlan } from "@/lib/types";
 
 /** Другі двері: тиждень, день і план тренування на цей день. */
 export default function TrainingDoor({
