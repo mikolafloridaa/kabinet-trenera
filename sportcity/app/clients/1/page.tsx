@@ -4,7 +4,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
 import SkeletonLines from "@/components/ui/SkeletonLines";
-import { goalLabel } from "@/components/ui/goals";
+import { goalLabel } from "@/lib/i18n";
 import { applySimulate, getClient, getWeights } from "@/lib/data";
 
 function formatDate(date: string) {

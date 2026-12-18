@@ -3,7 +3,7 @@ import ClientsBoard from "@/components/ClientsBoard";
 import ErrorState from "@/components/ui/ErrorState";
 import PageFrame from "@/components/ui/PageFrame";
 import SkeletonLines from "@/components/ui/SkeletonLines";
-import { goalLabel } from "@/components/ui/goals";
+import { goalLabel } from "@/lib/i18n";
 import { applySimulate, getClients } from "@/lib/data";
 
 // Стани екрана за розділом UI States у docs/PROJECT_DESIGN.md.

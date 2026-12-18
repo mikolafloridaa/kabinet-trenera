@@ -29,7 +29,7 @@ test("FORMS 2 дата з майбутнього: «Дата не може бу�
   tomorrow.setDate(tomorrow.getDate() + 1);
 
   await form(page).getByLabel("Ім’я").fill("Марта");
-  await form(page).getByLabel("набрати", { exact: true }).check();
+  await form(page).getByLabel("набрати вагу", { exact: true }).check();
   await form(page).getByLabel("Дата").fill(localIso(tomorrow));
   await form(page).getByRole("button", { name: "Зберегти" }).click();
 

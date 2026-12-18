@@ -628,12 +628,12 @@ test("AC34 новий клієнт з вагою і розмірами", async (
   await openClients(page);
   const form = addForm(page);
   await form.getByLabel("Ім’я").fill("Олена Новак");
-  await form.getByRole("button", { name: "набрати масу" }).click();
+  await form.getByRole("button", { name: "набрати вагу" }).click();
   await form.getByLabel("Вага, кг").fill("61.2");
   await form.getByLabel("Талія, см").fill("70");
   await form.getByRole("button", { name: "Зберегти" }).click();
 
-  await expect(clientButton(page, "Олена Новак")).toContainText("набрати масу");
+  await expect(clientButton(page, "Олена Новак")).toContainText("набрати вагу");
   await expect(form.getByLabel("Ім’я")).toHaveValue("");
   await expect(form.getByLabel("Вага, кг")).toHaveValue("");
 

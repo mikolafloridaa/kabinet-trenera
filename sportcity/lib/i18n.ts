@@ -1,4 +1,4 @@
-import type { GoalId, Lang, MuscleGroup } from "./trainer";
+import { GOAL_IDS, type GoalId, type Lang, type MuscleGroup } from "./trainer";
 
 export const LANG_LABEL: Record<Lang, string> = {
   uk: "Українська",
@@ -118,7 +118,7 @@ export const I18N: Record<Lang, Dict> = {
     changeGoal: "Змінити ціль",
     anketaHint: "Ціль обираєте в анкеті. Пізніше можна змінити.",
     days: ["понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота", "неділя"],
-    goals: { lose: "схуднути", gain: "набрати масу", keep: "тримати форму" },
+    goals: { lose: "схуднути", gain: "набрати вагу", keep: "тримати форму" },
     groups: {
       руки: "руки",
       спина: "спина",
@@ -677,3 +677,12 @@ export const I18N: Record<Lang, Dict> = {
     },
   },
 };
+
+/**
+ * Слово цілі українською для екранів без вибору мови: «схуднути», «набрати вагу», «тримати форму».
+ * Коди lose, gain, keep — з GOAL_IDS, слова — з I18N.uk.goals. Коди на екран не виводимо.
+ * Невідомий код — undefined.
+ */
+export function goalLabel(goal: string): string | undefined {
+  return (GOAL_IDS as readonly string[]).includes(goal) ? I18N.uk.goals[goal as GoalId] : undefined;
+}

@@ -5,7 +5,7 @@ import AddClientForm, { type NewClient } from "@/components/AddClientForm";
 import ClientSearch, { type ClientListItem } from "@/components/ClientSearch";
 import { PrimaryButton } from "@/components/ui/Buttons";
 import EmptyState from "@/components/ui/EmptyState";
-import { goalLabel } from "@/components/ui/goals";
+import { goalLabel } from "@/lib/i18n";
 
 // Список клієнтів разом з анкетою: новий клієнт одразу стає в той самий список.
 // Нові записи живуть лише на цій сторінці. У базу і в робочий кабінет не йдуть.

@@ -2,12 +2,10 @@
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { PrimaryButton } from "@/components/ui/Buttons";
-import { goalLabel } from "@/components/ui/goals";
+import { goalLabel } from "@/lib/i18n";
+import { GOAL_IDS, type GoalId } from "@/lib/trainer";
 
 // Анкета «Додати клієнта» за docs/FORMS.md.
-
-const GOALS = ["lose", "gain", "keep"] as const;
-type Goal = (typeof GOALS)[number];
 
 const SIZES = [
   { key: "arm", label: "Рука" },
@@ -20,7 +18,7 @@ type SizeKey = (typeof SIZES)[number]["key"];
 type FieldKey = "name" | "goal" | "date" | "kg" | SizeKey;
 
 export type NewMeasure = { date: string; kg: number } & Partial<Record<SizeKey, number>>;
-export type NewClient = { name: string; goal: Goal; measure: NewMeasure | null };
+export type NewClient = { name: string; goal: GoalId; measure: NewMeasure | null };
 
 const MSG = {
   name: "Вкажіть ім’я клієнта.",
@@ -53,7 +51,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
   const today = useSyncExternalStore(noSubscribe, todayIso, () => "");
 
   const [name, setName] = useState("");
-  const [goal, setGoal] = useState<Goal | null>(null);
+  const [goal, setGoal] = useState<GoalId | null>(null);
   const [date, setDate] = useState<string | null>(null); // null — стоїть сьогодні
   const [kg, setKg] = useState("");
   const [sizes, setSizes] = useState(emptySizes);
@@ -154,7 +152,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
         <fieldset aria-describedby={described("goal")}>
           <legend>Ціль</legend>
           <div className="mt-1 flex flex-wrap gap-4">
-            {GOALS.map((g) => (
+            {GOAL_IDS.map((g) => (
               <label key={g} className="flex items-center gap-2">
                 <input
                   className="accent-brand"
