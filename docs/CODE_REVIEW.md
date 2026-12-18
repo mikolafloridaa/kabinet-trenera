@@ -16,7 +16,7 @@
 
 | № | Проблема | Файл | Тип | Пріоритет | Як виправити | Хто знайшов | Статус |
 |---|---|---|---|---|---|---|---|
-| 1 | `TrainerApp.tsx` має 1400 рядків і робить кілька справ одразу | `sportcity/components/TrainerApp.tsx` | 1, 2 | Середній | Розбити за справами, див. розділ «Кандидат на розбиття» | Я | Відкрито |
+| 1 | `TrainerApp.tsx` має 1400 рядків і робить кілька справ одразу | `sportcity/components/TrainerApp.tsx` | 1, 2 | Середній | Розбити за справами, див. розділ «Кандидат на розбиття» | Я | Виправлено: `TrainerApp.tsx` було 1400 рядків, стало 219 |
 | 2 | Два окремі списки клієнтів. Кабінет на `/` тримає клієнтів у пам’яті браузера, а `/clients` бере їх з `lib/data.ts`. Клієнт, доданий в одному місці, в іншому не з’являється, хоча T18 вимагає один список | `sportcity/components/TrainerApp.tsx`, `sportcity/lib/trainer.ts`, `sportcity/lib/data.ts` | 4 | Високий | Лишити одне джерело — `lib/data.ts`, як каже `CLAUDE.md`. `TrainerApp` має брати клієнтів звідти | Claude | Відкрито |
 | 3 | Типи `Client`, `GoalId`, `WeightEntry`, `Exercise` описані двічі і по-різному. Під час переходу на Supabase легко взяти не той | `sportcity/lib/data.ts`, `sportcity/lib/trainer.ts` | 4 | Високий | Лишити типи з `data.ts`, бо вони за `DATA_MODEL.md`. Ті, що в `trainer.ts`, перейменувати або вивести з них | Claude | Відкрито |
 | 4 | Дві анкети «Додати клієнта» з окремими правилами перевірки: `checkNewClient` у `trainer.ts` і своя перевірка в `AddClientForm.tsx`. Правило, змінене в одному місці, в іншому лишається старим | `sportcity/lib/trainer.ts`, `sportcity/components/AddClientForm.tsx`, `sportcity/components/TrainerApp.tsx` | 2 | Високий | Одна функція перевірки для обох анкет, а краще одна анкета | Claude | Відкрито |
