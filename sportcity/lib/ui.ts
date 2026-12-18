@@ -49,6 +49,8 @@ type Extra = {
   photoFail: string;
   choosePhoto: string;
   noPhoto: string;
+  clientData: string;
+  addedNoVisit: string;
   needPositive: string;
   measures: Record<MeasureKey, string>;
   muscles: Record<MuscleId, string>;
@@ -104,6 +106,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Вагу збережено, а фото — ні: браузер не зміг його записати.",
     choosePhoto: "Обрати фото",
     noPhoto: "Фото не обрано",
+    clientData: "Дані клієнта",
+    addedNoVisit: "Клієнта додано. Вимір без ваги не збережено.",
     needPositive: "Вага і розміри мають бути більшими за нуль.",
     measures: {
       arm: "Об’єм руки",
@@ -205,6 +209,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "A súly mentve, a fotó nem: a böngésző nem tudta elmenteni.",
     choosePhoto: "Fotó kiválasztása",
     noPhoto: "Nincs kiválasztott fotó",
+    clientData: "Ügyfél adatai",
+    addedNoVisit: "Ügyfél hozzáadva. Súly nélkül a mérés nincs mentve.",
     needPositive: "A súlynak és a méreteknek nullánál nagyobbnak kell lenniük.",
     measures: {
       arm: "Kar körméret",
@@ -288,6 +294,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Váha je uložená, fotka nie: prehliadač ju nevedel zapísať.",
     choosePhoto: "Vybrať fotku",
     noPhoto: "Fotka nie je vybraná",
+    clientData: "Údaje klienta",
+    addedNoVisit: "Klient pridaný. Meranie bez váhy sa neuložilo.",
     needPositive: "Váha a rozmery musia byť väčšie ako nula.",
     measures: {
       arm: "Objem ruky",
@@ -371,6 +379,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Greutatea s-a salvat, fotografia nu: browserul nu a putut-o scrie.",
     choosePhoto: "Alegeți fotografia",
     noPhoto: "Nicio fotografie aleasă",
+    clientData: "Datele clientului",
+    addedNoVisit: "Client adăugat. Măsurătoarea fără greutate nu s-a salvat.",
     needPositive: "Greutatea și dimensiunile trebuie să fie mai mari decât zero.",
     measures: {
       arm: "Volum braț",
@@ -454,6 +464,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Weight saved, photo not: the browser could not store it.",
     choosePhoto: "Choose photo",
     noPhoto: "No photo chosen",
+    clientData: "Client data",
+    addedNoVisit: "Client added. Measurement without weight was not saved.",
     needPositive: "Weight and sizes must be greater than zero.",
     measures: {
       arm: "Arm size",
@@ -537,6 +549,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Gewicht gespeichert, Foto nicht: der Browser konnte es nicht speichern.",
     choosePhoto: "Foto wählen",
     noPhoto: "Kein Foto gewählt",
+    clientData: "Kundendaten",
+    addedNoVisit: "Kunde hinzugefügt. Messung ohne Gewicht nicht gespeichert.",
     needPositive: "Gewicht und Maße müssen größer als null sein.",
     measures: {
       arm: "Armumfang",
@@ -620,6 +634,8 @@ const EXTRA: Record<Lang, Extra> = {
     photoFail: "Peso guardado, la foto no: el navegador no pudo guardarla.",
     choosePhoto: "Elegir foto",
     noPhoto: "Ninguna foto elegida",
+    clientData: "Datos del cliente",
+    addedNoVisit: "Cliente añadido. La medición sin peso no se guardó.",
     needPositive: "El peso y las medidas deben ser mayores que cero.",
     measures: {
       arm: "Volumen del brazo",

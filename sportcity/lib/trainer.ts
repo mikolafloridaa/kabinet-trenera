@@ -309,6 +309,33 @@ export function parseVisit(form: VisitForm, today: string): VisitCheck {
   return { ok: true, date: form.date, kg, sizes };
 }
 
+/** Порожні поля виміру на дату — для анкети нового клієнта. */
+export function emptyVisitForm(date: string): VisitForm {
+  const sizes = Object.fromEntries(MEASURES.map((key) => [key, ""])) as Record<MeasureKey, string>;
+  return { date, kg: "", sizes };
+}
+
+export type NewClientCheck =
+  | { ok: true; name: string; visit: { date: string; kg: number; sizes: Sizes } | null; droppedSizes: boolean }
+  | { ok: false; error: "needName" | VisitError };
+
+/**
+ * Анкета «Додати клієнта». Порожнє ім’я — не зберігаємо.
+ * Без ваги клієнт зберігається, а вимір ні (розміри без ваги не пишемо).
+ * Вага є — вимір перевіряємо, як у «Вага і розміри»: нуль і майбутня дата не проходять.
+ */
+export function checkNewClient(name: string, form: VisitForm, today: string): NewClientCheck {
+  const clean = name.trim();
+  if (!clean) return { ok: false, error: "needName" };
+  if (!form.kg.trim()) {
+    const droppedSizes = MEASURES.some((key) => form.sizes[key].trim());
+    return { ok: true, name: clean, visit: null, droppedSizes };
+  }
+  const visit = parseVisit(form, today);
+  if (!visit.ok) return { ok: false, error: visit.error };
+  return { ok: true, name: clean, visit: { date: visit.date, kg: visit.kg, sizes: visit.sizes }, droppedSizes: false };
+}
+
 /** Записати рядок дати. Нове число замінює старе, очищений розмір зникає. */
 export function saveVisit(client: Client, date: string, kg: number, sizes: Sizes): Client {
   const weights = [...client.weights.filter((w) => w.date !== date), { date, kg }].sort((a, b) =>

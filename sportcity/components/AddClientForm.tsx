@@ -30,6 +30,9 @@ const MSG = {
   noWeight: "Клієнта додано. Вимір без ваги не збережено.",
 };
 
+// Поле анкети: кольори й кути з docs/DESIGN.md.
+const FIELD = "mt-1 block w-full rounded-button border border-line bg-card px-3.5 py-3";
+
 const emptySizes = (): Record<SizeKey, string> => ({ arm: "", leg: "", waist: "", shoulders: "", chest: "" });
 
 // Сьогодні за годинником браузера. На сервері дати немає: сторінка збирається заздалегідь.
@@ -122,21 +125,21 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
 
   const errorText = (key: FieldKey) =>
     errors[key] ? (
-      <p id={`add-client-${key}-error`} role="alert" className="mt-1 text-sm text-warn">
+      <p id={`add-client-${key}-error`} role="alert" className="mt-1 text-small text-warn">
         {errors[key]}
       </p>
     ) : null;
   const described = (key: FieldKey) => (errors[key] ? `add-client-${key}-error` : undefined);
 
   return (
-    <section className="mt-6">
-      <h2 className="text-xl font-semibold">Додати клієнта</h2>
+    <section className="mt-10">
+      <h2 className="text-name text-ink">Додати клієнта</h2>
       <form noValidate onSubmit={submit} className="mt-3 grid gap-3">
         <label className="block">
           <span>Ім’я</span>
           <input
             id="add-client-name"
-            className="mt-1 block w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+            className={FIELD}
             value={name}
             aria-invalid={!!errors.name}
             aria-describedby={described("name")}
@@ -154,6 +157,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
             {GOALS.map((g) => (
               <label key={g} className="flex items-center gap-2">
                 <input
+                  className="accent-brand"
                   type="radio"
                   name="goal"
                   value={g}
@@ -174,7 +178,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
           <span>Дата</span>
           <input
             type="date"
-            className="mt-1 block w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+            className={FIELD}
             max={today || undefined}
             value={shownDate}
             aria-invalid={!!errors.date}
@@ -192,7 +196,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
           <span>Вага, кг</span>
           <input
             inputMode="decimal"
-            className="mt-1 block w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+            className={FIELD}
             value={kg}
             aria-invalid={!!errors.kg}
             aria-describedby={described("kg")}
@@ -209,7 +213,7 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
             <span>{label}, см</span>
             <input
               inputMode="decimal"
-              className="mt-1 block w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+              className={FIELD}
               value={sizes[key]}
               aria-invalid={!!errors[key]}
               aria-describedby={described(key)}

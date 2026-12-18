@@ -5,6 +5,7 @@ import Image from "next/image";
 import ExercisePic from "@/components/ExercisePic";
 import { bodyPhotos, deleteBodyPhotos, putBodyPhoto, shrinkPhoto } from "@/lib/photos";
 import MusclePic from "@/components/MusclePic";
+import { OutlineButton, PrimaryButton } from "@/components/ui/Buttons";
 import { LANG_LABEL } from "@/lib/i18n";
 import { copy } from "@/lib/ui";
 import {
@@ -36,6 +37,8 @@ import {
   mondayOf,
   nextClientNum,
   parseIso,
+  checkNewClient,
+  emptyVisitForm,
   parseVisit,
   saveVisit,
   seedClients,
@@ -104,10 +107,12 @@ export default function TrainerApp() {
   const clients = chosenClients ?? storedClients;
   const [screen, setScreen] = useState<Screen>("login");
   const [openNum, setOpenNum] = useState<number | null>(null);
-  const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newGoal, setNewGoal] = useState<GoalId>("keep");
+  const [newVisit, setNewVisit] = useState<VisitForm>(() => emptyVisitForm(toIso(new Date())));
   const [formError, setFormError] = useState("");
+  // Двоє дверей клієнта: відкриті лише одні або жодні.
+  const [door, setDoor] = useState<"data" | "training" | null>(null);
   const [notice, setNotice] = useState("");
   const [trainDate, setTrainDate] = useState(toIso(new Date()));
 
@@ -152,12 +157,9 @@ export default function TrainerApp() {
         <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-brand">{t.brand}</p>
         <h1 className="mt-2 text-3xl font-bold leading-tight">{t.title}</h1>
         <p className="mt-3 text-muted">{t.subtitle}</p>
-        <button
-          className="mt-8 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white"
-          onClick={() => setScreen("home")}
-        >
+        <PrimaryButton className="mt-8" onClick={() => setScreen("home")}>
           {t.login}
-        </button>
+        </PrimaryButton>
         <p className="mt-3 text-center text-sm text-muted">{t.demo}</p>
       </Shell>
     );
@@ -181,10 +183,7 @@ export default function TrainerApp() {
         </header>
         <button
           className="mt-8 w-full rounded-2xl bg-brand py-4 text-lg font-semibold text-white"
-          onClick={() => {
-            setAdding(false);
-            setScreen("list");
-          }}
+          onClick={() => setScreen("list")}
         >
           {t.clients}
         </button>
@@ -204,49 +203,83 @@ export default function TrainerApp() {
           ← {t.back}
         </button>
         <h1 className="mt-4 text-2xl font-bold">{t.clients}</h1>
-        <button
-          className="mt-4 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white"
-          onClick={() => {
-            setAdding(true);
-            setFormError("");
-            setNewName("");
-            setNewGoal("keep");
-          }}
-        >
-          {t.addClient}
-        </button>
-        {adding ? (
+        <ul className="mt-4 space-y-2">
+          {clients.map((item) => (
+            <li key={item.num} className="flex items-stretch gap-2">
+              {/* Рядок клієнта — одна кнопка: ім’я і ціль. */}
+              <button
+                className="min-w-0 flex-1 rounded-2xl border border-line bg-white px-4 py-3 text-left"
+                onClick={() => {
+                  setOpenNum(item.num);
+                  setDoor(null);
+                  setTrainDate(latestSessionDate(item) ?? toIso(new Date()));
+                  setScreen("card");
+                }}
+              >
+                <span className="block truncate text-lg font-semibold">{item.name}</span>
+                <span className="block text-sm text-muted">{t.goals[item.goal]}</span>
+              </button>
+              <button
+                className="shrink-0 rounded-2xl border border-line bg-white px-3 text-sm font-semibold text-warn"
+                onClick={() => {
+                  if (!window.confirm(t.confirmDelete)) return;
+                  setClients((prev) => prev.filter((row) => row.num !== item.num));
+                  // Номер може дістатись новому клієнту — чужі фото йому не потрібні.
+                  deleteBodyPhotos(item.num).catch(() => {});
+                  flash(t.deleted);
+                }}
+              >
+                {t.deleteClient}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {/* Анкета «Додати клієнта» завжди відкрита. */}
+        <section aria-labelledby="add-client" className="mt-6">
+          <h2 id="add-client" className="text-xl font-bold">
+            {t.addClient}
+          </h2>
+          {/* noValidate: замість підказки браузера — наш зрозумілий текст помилки. */}
           <form
-            className="mt-4 rounded-2xl border border-line bg-white p-4"
+            noValidate
+            className="mt-3 rounded-2xl border border-line bg-white p-4"
             onSubmit={(event) => {
               event.preventDefault();
-              const name = newName.trim();
-              if (!name) {
-                setFormError(t.needName);
+              const today = toIso(new Date());
+              const check = checkNewClient(newName, newVisit, today);
+              if (!check.ok) {
+                setFormError(t[check.error]);
                 return;
               }
-              setClients((prev) => [
-                {
+              setClients((prev) => {
+                const fresh: Client = {
                   num: nextClientNum(prev),
-                  name,
+                  name: check.name,
                   goal: newGoal,
                   weights: [],
                   measures: [],
                   sessions: [],
-                },
-                ...prev,
-              ]);
-              setAdding(false);
-              flash(t.added);
+                };
+                const v = check.visit;
+                return [v ? saveVisit(fresh, v.date, v.kg, v.sizes) : fresh, ...prev];
+              });
+              setFormError("");
+              setNewName("");
+              setNewGoal("keep");
+              setNewVisit(emptyVisitForm(today));
+              flash(check.droppedSizes ? t.addedNoVisit : t.added);
             }}
           >
             <p className="text-sm text-muted">{t.anketaHint}</p>
-            <label className="mt-3 block text-sm font-medium">{t.name}</label>
-            <input
-              className="w-full rounded-2xl border border-line bg-white px-3.5 py-3"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
+            <label className="mt-3 block text-sm font-medium">
+              {t.name}
+              <input
+                className="mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3 font-normal"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </label>
             <p className="mt-3 text-sm font-medium">{t.goal}</p>
             <div className="mt-2 grid gap-2">
               {GOAL_IDS.map((goal) => (
@@ -264,47 +297,52 @@ export default function TrainerApp() {
                 </button>
               ))}
             </div>
-            {formError ? <p className="mt-3 text-sm text-warn">{formError}</p> : null}
-            <div className="mt-4 flex gap-2">
-              <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white flex-1" type="submit">
-                {t.save}
-              </button>
-              <button className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold flex-1" type="button" onClick={() => setAdding(false)}>
-                {t.cancel}
-              </button>
-            </div>
+            <label className="mt-3 block text-sm">
+              <span className="text-muted">{t.dateLabel}</span>
+              <input
+                type="date"
+                className="mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+                max={toIso(new Date())}
+                value={newVisit.date}
+                onChange={(e) => setNewVisit({ ...newVisit, date: e.target.value })}
+              />
+            </label>
+            <label className="mt-2 block text-sm">
+              <span className="text-muted">
+                {t.weight}, {t.kg}
+              </span>
+              <input
+                className="mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+                inputMode="decimal"
+                value={newVisit.kg}
+                onChange={(e) => setNewVisit({ ...newVisit, kg: e.target.value })}
+              />
+            </label>
+            {MEASURES.map((key) => (
+              <label key={key} className="mt-2 block text-sm">
+                <span className="text-muted">
+                  {t.measures[key]}, {t.cm}
+                </span>
+                <input
+                  className="mt-1 w-full rounded-2xl border border-line bg-white px-3.5 py-3"
+                  inputMode="decimal"
+                  value={newVisit.sizes[key]}
+                  onChange={(e) =>
+                    setNewVisit({ ...newVisit, sizes: { ...newVisit.sizes, [key]: e.target.value } })
+                  }
+                />
+              </label>
+            ))}
+            {formError ? (
+              <p role="alert" className="mt-3 text-sm text-warn">
+                {formError}
+              </p>
+            ) : null}
+            <PrimaryButton className="mt-4" type="submit">
+              {t.save}
+            </PrimaryButton>
           </form>
-        ) : null}
-        <ul className="mt-5 space-y-3">
-          {clients.map((item) => (
-            <li key={item.num} className="rounded-2xl border border-line bg-white p-4">
-              <p className="text-lg font-semibold">{item.name}</p>
-              <p className="text-sm text-muted">{t.goals[item.goal]}</p>
-              <button
-                className="rounded-2xl bg-brand py-3.5 font-semibold text-white mt-3 w-full"
-                onClick={() => {
-                  setOpenNum(item.num);
-                  setTrainDate(latestSessionDate(item) ?? toIso(new Date()));
-                  setScreen("card");
-                }}
-              >
-                {t.openCard}
-              </button>
-              <button
-                className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold mt-2 w-full text-warn"
-                onClick={() => {
-                  if (!window.confirm(t.confirmDelete)) return;
-                  setClients((prev) => prev.filter((row) => row.num !== item.num));
-                  // Номер може дістатись новому клієнту — чужі фото йому не потрібні.
-                  deleteBodyPhotos(item.num).catch(() => {});
-                  flash(t.deleted);
-                }}
-              >
-                {t.deleteClient}
-              </button>
-            </li>
-          ))}
-        </ul>
+        </section>
       </Shell>
     );
   }
@@ -312,9 +350,7 @@ export default function TrainerApp() {
   if (!client) {
     return (
       <Shell>
-        <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white w-full" onClick={() => setScreen("list")}>
-          {t.clients}
-        </button>
+        <PrimaryButton onClick={() => setScreen("list")}>{t.clients}</PrimaryButton>
       </Shell>
     );
   }
@@ -339,79 +375,91 @@ export default function TrainerApp() {
     <Shell>
       <LangBar lang={lang} onLang={setLang} />
       {notice ? <Banner>{notice}</Banner> : null}
-      <button
-        className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold mt-3"
+      <OutlineButton
+        className="mt-3"
         onClick={() => {
           setScreen("list");
           setOpenNum(null);
         }}
       >
         ← {t.clients}
-      </button>
+      </OutlineButton>
       <p className="mt-4 text-sm text-muted">{t.card}</p>
       <h1 className="text-2xl font-bold">{client.name}</h1>
 
-      <div className="mt-4 rounded-2xl border border-line bg-white p-4">
-        <p className="text-sm font-medium">{t.goal}</p>
-        <p className="mt-1 text-sm text-muted">{t.anketaHint}</p>
-        <select
-          className="w-full rounded-2xl border border-line bg-white px-3.5 py-3 mt-2"
-          value={client.goal}
-          onChange={(e) => patch(client.num, (c) => ({ ...c, goal: e.target.value as GoalId }))}
+      {/* Двоє дверей: відкриті лише одні. */}
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <DoorButton open={door === "data"} controls="door-data" onClick={() => setDoor(door === "data" ? null : "data")}>
+          {t.clientData}
+        </DoorButton>
+        <DoorButton
+          open={door === "training"}
+          controls="door-training"
+          onClick={() => setDoor(door === "training" ? null : "training")}
         >
-          {GOAL_IDS.map((g) => (
-            <option key={g} value={g}>
-              {t.goals[g]}
-            </option>
-          ))}
-        </select>
+          {t.training}
+        </DoorButton>
       </div>
 
-      <WeightSizes
-        key={client.num}
-        client={client}
-        lang={lang}
-        onSave={(date, kg, sizes) => patch(openClient.num, (c) => saveVisit(c, date, kg, sizes))}
-      />
-
-
-      <section className="mt-6">
-        <h2 className="text-xl font-bold">{t.training}</h2>
-        <p className="text-sm text-muted">{t.planHint}</p>
-        <div className="mt-3 flex gap-2">
-          <button
-            className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold flex-1"
-            onClick={() => shiftWeek(-7, monday, trainDate, setTrainDate)}
-          >
-            ←
-          </button>
-          <button
-            className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold flex-1"
-            onClick={() => shiftWeek(7, monday, trainDate, setTrainDate)}
-          >
-            →
-          </button>
-        </div>
-        <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto pb-2">
-          {week.map((iso, i) => (
-            <button
-              key={iso}
-              className={
-                iso === trainDate
-                  ? "shrink-0 rounded-2xl bg-brand px-3 py-2 text-left text-sm font-semibold text-white"
-                  : "shrink-0 rounded-2xl border border-line bg-white px-3 py-2 text-left text-sm font-semibold"
-              }
-              onClick={() => setTrainDate(iso)}
+      {door === "data" ? (
+        <div id="door-data">
+          <div className="mt-4 rounded-2xl border border-line bg-white p-4">
+            <p className="text-sm font-medium">{t.goal}</p>
+            <p className="mt-1 text-sm text-muted">{t.anketaHint}</p>
+            <select
+              className="w-full rounded-2xl border border-line bg-white px-3.5 py-3 mt-2"
+              value={client.goal}
+              onChange={(e) => patch(client.num, (c) => ({ ...c, goal: e.target.value as GoalId }))}
             >
-              <span className="block">{t.days[i]}</span>
-              <span className="block text-xs opacity-80">
-                {iso.slice(8)}.{iso.slice(5, 7)}
-              </span>
-            </button>
-          ))}
+              {GOAL_IDS.map((g) => (
+                <option key={g} value={g}>
+                  {t.goals[g]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <WeightSizes
+            key={client.num}
+            client={client}
+            lang={lang}
+            onSave={(date, kg, sizes) => patch(openClient.num, (c) => saveVisit(c, date, kg, sizes))}
+          />
         </div>
-        <DayPlan t={t} groups={groups} onChange={saveSession} onFlash={flash} />
-      </section>
+      ) : null}
+
+      {door === "training" ? (
+        <section id="door-training" aria-label={t.training} className="mt-4">
+          <p className="text-sm text-muted">{t.planHint}</p>
+          <div className="mt-3 flex gap-2">
+            <OutlineButton className="flex-1" onClick={() => shiftWeek(-7, monday, trainDate, setTrainDate)}>
+              ←
+            </OutlineButton>
+            <OutlineButton className="flex-1" onClick={() => shiftWeek(7, monday, trainDate, setTrainDate)}>
+              →
+            </OutlineButton>
+          </div>
+          <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto pb-2">
+            {week.map((iso, i) => (
+              <button
+                key={iso}
+                className={
+                  iso === trainDate
+                    ? "shrink-0 rounded-2xl bg-brand px-3 py-2 text-left text-sm font-semibold text-white"
+                    : "shrink-0 rounded-2xl border border-line bg-white px-3 py-2 text-left text-sm font-semibold"
+                }
+                onClick={() => setTrainDate(iso)}
+              >
+                <span className="block">{t.days[i]}</span>
+                <span className="block text-xs opacity-80">
+                  {iso.slice(8)}.{iso.slice(5, 7)}
+                </span>
+              </button>
+            ))}
+          </div>
+          <DayPlan t={t} groups={groups} onChange={saveSession} onFlash={flash} />
+        </section>
+      ) : null}
     </Shell>
   );
 }
@@ -449,9 +497,7 @@ function DayPlan({
 
   return (
     <div className="mt-4">
-      <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white w-full" onClick={() => setPickG((v) => !v)}>
-        {t.addGroup}
-      </button>
+      <PrimaryButton onClick={() => setPickG((v) => !v)}>{t.addGroup}</PrimaryButton>
       {pickG ? (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {GROUPS.map((g) => (
@@ -475,9 +521,9 @@ function DayPlan({
         <div className="mt-4 rounded-2xl border border-dashed border-line bg-white p-5 text-center">
           <p className="font-medium">{t.emptyPlan}</p>
           <p className="mt-1 text-sm text-muted">{t.emptyHint}</p>
-          <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white mt-4 w-full" onClick={() => setPickG(true)}>
+          <PrimaryButton className="mt-4" onClick={() => setPickG(true)}>
             {t.addGroup}
-          </button>
+          </PrimaryButton>
         </div>
       ) : (
         <ul className="mt-4 space-y-4">
@@ -533,9 +579,9 @@ function GroupBlocks({
 
   return (
     <div className="mt-3">
-      <button className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold w-full" onClick={() => setOpen((v) => !v)}>
+      <OutlineButton className="w-full" onClick={() => setOpen((v) => !v)}>
         {t.addMuscle}
-      </button>
+      </OutlineButton>
       {open ? (
         <div className="mt-2 grid gap-2">
           {options.map((m) => (
@@ -775,8 +821,8 @@ function BlockCard({
           ))}
         </ol>
       )}
-      <button
-        className="rounded-2xl border border-line bg-white px-4 py-3 font-semibold mt-3 w-full"
+      <OutlineButton
+        className="mt-3 w-full"
         onClick={() => {
           if (block.exercises.length >= MAX) {
             setError(t.maxTen);
@@ -787,7 +833,7 @@ function BlockCard({
         }}
       >
         {t.addExercise}
-      </button>
+      </OutlineButton>
       {form ? (
         <div className="mt-2">
           <select
@@ -823,9 +869,9 @@ function BlockCard({
               onChange={(e) => setReps(e.target.value)}
             />
           </label>
-          <button className="rounded-2xl bg-brand py-3.5 font-semibold text-white mt-2 w-full" onClick={addEx}>
+          <PrimaryButton className="mt-2" onClick={addEx}>
             {t.saveExercise}
-          </button>
+          </PrimaryButton>
         </div>
       ) : null}
       {error ? <p className="mt-2 text-sm text-warn">{error}</p> : null}
@@ -1016,9 +1062,9 @@ function WeightSizes({
               />
             </label>
             {photoUrls.has(form.date) ? <p className="text-sm text-muted">{t.photoReplace}</p> : null}
-            <button className="mt-1 w-full rounded-2xl bg-brand py-3.5 font-semibold text-white" onClick={save}>
+            <PrimaryButton className="mt-1" onClick={save}>
               {t.save}
-            </button>
+            </PrimaryButton>
             {error ? (
               <p role="alert" className="text-sm text-warn">
                 {t[error]}
@@ -1273,6 +1319,35 @@ function Icon({
     <button
       className="h-9 w-9 rounded-xl border border-line bg-white text-lg leading-none disabled:opacity-30"
       disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Двері клієнта: велика кнопка, що відкриває свій розділ. */
+function DoorButton({
+  open,
+  controls,
+  onClick,
+  children,
+}: {
+  open: boolean;
+  controls: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      className={
+        open
+          ? "rounded-2xl bg-brand px-3 py-3.5 font-semibold text-white"
+          : "rounded-2xl border border-line bg-white px-3 py-3.5 font-semibold"
+      }
       onClick={onClick}
     >
       {children}

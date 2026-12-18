@@ -15,10 +15,23 @@ function clientRow(page: Page, name: string) {
   return page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
 }
 
+// T18: рядок клієнта — одна кнопка з ім’ям і ціллю. «Відкрити картку» більше немає.
+function clientButton(page: Page, name: string) {
+  return clientRow(page, name).getByRole("button", { name: new RegExp(`^${name}`) });
+}
+const clientRows = (page: Page) => page.getByRole("list").first().getByRole("listitem");
+
 async function openCard(page: Page, name: string) {
   await openClients(page);
-  await clientRow(page, name).getByRole("button", { name: "Відкрити картку" }).click();
+  await clientButton(page, name).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+// T18: у клієнта двоє дверей — «Дані клієнта» і «Тренування».
+const door = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function openDoor(page: Page, name: "Дані клієнта" | "Тренування") {
+  if ((await door(page, name).getAttribute("aria-expanded")) !== "true") await door(page, name).click();
+  await expect(door(page, name)).toHaveAttribute("aria-expanded", "true");
 }
 
 function bicepsBlock(page: Page) {
@@ -34,12 +47,14 @@ const saveVisit = (page: Page) => sizesBlock(page).getByRole("button", { name: "
 // T17: «Вага і розміри» — кнопка з випадашкою. Спершу її розгорнути.
 const sizesButton = (page: Page) => sizesBlock(page).getByRole("button", { name: /^Вага і розміри/ });
 async function openSizes(page: Page) {
+  await openDoor(page, "Дані клієнта");
   await sizesButton(page).click();
   await expect(sizesButton(page)).toHaveAttribute("aria-expanded", "true");
 }
 
 test("AC01 відкрити картку Анни і побачити план на понеділок", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   await page.getByRole("button", { name: /понеділок/ }).click();
 
   await expect(page.getByText("згинання з гантелями")).toBeVisible();
@@ -53,17 +68,18 @@ test("AC01 відкрити картку Анни і побачити план �
 
 test("AC02 порожнє ім’я не зберігається", async ({ page }) => {
   await openClients(page);
-  const before = await page.getByRole("button", { name: "Відкрити картку" }).count();
+  const before = await clientRows(page).count();
 
-  await page.getByRole("button", { name: "Додати клієнта" }).click();
+  // Анкета «Додати клієнта» відкрита одразу (T18).
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await expect(page.getByText("Вкажіть ім’я клієнта.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Відкрити картку" })).toHaveCount(before);
+  await expect(clientRows(page)).toHaveCount(before);
 });
 
 test("AC03 підходи або повтори 0 не зберігаються", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   const block = bicepsBlock(page);
   const rows = block.locator("ol > li");
   await expect(rows).toHaveCount(2);
@@ -83,18 +99,18 @@ test("AC03 підходи або повтори 0 не зберігаються"
 
 test("AC04 новий клієнт Ірина з ціллю «тримати форму»", async ({ page }) => {
   await openClients(page);
-  const before = await page.getByRole("button", { name: "Відкрити картку" }).count();
+  const before = await clientRows(page).count();
 
-  await page.getByRole("button", { name: "Додати клієнта" }).click();
-  await page.locator("form input").fill("Ірина");
+  // Анкета «Додати клієнта» відкрита одразу (T18).
+  await page.locator("form").getByLabel("Ім’я").fill("Ірина");
   await page.locator("form").getByRole("button", { name: "тримати форму" }).click();
   await page.getByRole("button", { name: "Зберегти" }).click();
 
-  await expect(page.getByRole("button", { name: "Відкрити картку" })).toHaveCount(before + 1);
+  await expect(clientRows(page)).toHaveCount(before + 1);
   const row = clientRow(page, "Ірина");
   await expect(row.getByText("тримати форму")).toBeVisible();
 
-  await row.getByRole("button", { name: "Відкрити картку" }).click();
+  await clientButton(page, "Ірина").click();
   await expect(page.getByRole("heading", { level: 1, name: "Ірина" })).toBeVisible();
 });
 
@@ -134,6 +150,7 @@ test("AC06 видалення з питанням: «ні» лишає, «так
 
 test("AC07 у блоці біцепса не більше 10 вправ", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   const block = bicepsBlock(page);
   const rows = block.locator("ol > li");
   await expect(rows).toHaveCount(2);
@@ -152,6 +169,7 @@ test("AC07 у блоці біцепса не більше 10 вправ", async 
 
 test("AC08 порожній день Богдана", async ({ page }) => {
   await openCard(page, "Богдан Мельник");
+  await openDoor(page, "Тренування");
 
   await expect(page.getByText("План на цей день ще не складено")).toBeVisible();
   await expect(page.getByRole("button", { name: "Додати групу" }).last()).toBeVisible();
@@ -159,6 +177,7 @@ test("AC08 порожній день Богдана", async ({ page }) => {
 
 test("AC09 коди не видно в картці і вправі", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   const block = bicepsBlock(page);
 
   await expect(page.getByRole("heading", { level: 1, name: "Анна Коваль" })).toBeVisible();
@@ -207,6 +226,7 @@ test("T11 об’єм руки 30 на дату, у рядку сантимет�
 
 test("AC16 вправа одним рядком з фото руху", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   const row = bicepsBlock(page).locator("ol > li").first();
 
   const photo = row.getByRole("img", { name: "Малюнок руху: згинання з гантелями" });
@@ -235,6 +255,7 @@ test("AC16 вправа одним рядком з фото руху", async ({ 
 
 test("AC17 своя назва без малюнка — рядок без фото", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Тренування");
   const block = bicepsBlock(page);
   const rows = block.locator("ol > li");
   await expect(rows).toHaveCount(2);
@@ -479,6 +500,7 @@ test("AC21 фото на майбутню дату не зберігається
 
 test("AC28 «Вага і розміри» згорнуті в кнопку з датою", async ({ page }) => {
   await openCard(page, "Анна Коваль");
+  await openDoor(page, "Дані клієнта");
   const button = sizesButton(page);
 
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -544,4 +566,117 @@ test("AC30 майбутня дата з кнопки не зберігаєтьс
   await expect(sizesBlock(page).getByRole("alert")).toHaveText("Дата не може бути з майбутнього.");
   expect(await visitRows(page).allInnerTexts()).toEqual(oldRows);
   await expect(weightChart(page).locator("circle")).toHaveCount(points);
+});
+
+// ---- T18: один список, анкета відкрита, двоє дверей ----
+
+const addForm = (page: Page) => page.locator("form");
+
+test("AC31 рядок клієнта — одна кнопка з ім’ям і ціллю", async ({ page }) => {
+  await openClients(page);
+  const row = clientRow(page, "Анна Коваль");
+
+  await expect(page.getByRole("button", { name: "Відкрити картку" })).toHaveCount(0);
+  await expect(row.getByRole("button")).toHaveCount(2);
+  await expect(clientButton(page, "Анна Коваль")).toContainText("Анна Коваль");
+  await expect(clientButton(page, "Анна Коваль")).toContainText("схуднути");
+  await expect(row.getByRole("button", { name: "Видалити" })).toBeVisible();
+
+  await clientButton(page, "Анна Коваль").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Анна Коваль" })).toBeVisible();
+});
+
+test("AC32 двоє дверей, відкриті лише одні", async ({ page }) => {
+  await openCard(page, "Анна Коваль");
+  const data = door(page, "Дані клієнта");
+  const training = door(page, "Тренування");
+
+  await expect(data).toHaveAttribute("aria-expanded", "false");
+  await expect(training).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /^Вага і розміри/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /понеділок/ })).toHaveCount(0);
+
+  await data.click();
+  await expect(page.getByRole("combobox").filter({ hasText: "схуднути" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Вага і розміри/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /понеділок/ })).toHaveCount(0);
+
+  await training.click();
+  await expect(training).toHaveAttribute("aria-expanded", "true");
+  await expect(data).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /понеділок/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Вага і розміри/ })).toHaveCount(0);
+});
+
+test("AC33 анкета «Додати клієнта» відкрита одразу", async ({ page }) => {
+  await openClients(page);
+  const form = addForm(page);
+
+  await expect(page.getByRole("heading", { name: "Додати клієнта" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Додати клієнта" })).toHaveCount(0);
+  await expect(form.getByLabel("Ім’я")).toBeVisible();
+  await expect(form.getByRole("button", { name: "схуднути" })).toBeVisible();
+  await expect(form.getByLabel("Дата")).toHaveValue(isoDaysAgo(0));
+  await expect(form.getByLabel("Вага, кг")).toBeVisible();
+  for (const label of ["Об’єм руки, см", "Об’єм ноги, см", "Талія, см", "Плечі, см", "Об’єм грудей, см"]) {
+    await expect(form.getByLabel(label)).toBeVisible();
+  }
+  await expect(form.getByRole("button", { name: "Зберегти" })).toBeVisible();
+});
+
+test("AC34 новий клієнт з вагою і розмірами", async ({ page }) => {
+  await openClients(page);
+  const form = addForm(page);
+  await form.getByLabel("Ім’я").fill("Олена Новак");
+  await form.getByRole("button", { name: "набрати масу" }).click();
+  await form.getByLabel("Вага, кг").fill("61.2");
+  await form.getByLabel("Талія, см").fill("70");
+  await form.getByRole("button", { name: "Зберегти" }).click();
+
+  await expect(clientButton(page, "Олена Новак")).toContainText("набрати масу");
+  await expect(form.getByLabel("Ім’я")).toHaveValue("");
+  await expect(form.getByLabel("Вага, кг")).toHaveValue("");
+
+  await clientButton(page, "Олена Новак").click();
+  await openSizes(page);
+  await expect(visitRows(page)).toHaveCount(1);
+  await expect(visitRows(page).first()).toContainText(ukDay(isoDaysAgo(0)));
+  await expect(visitRows(page).first()).toContainText("61.2 кг");
+  await expect(visitRows(page).first()).toContainText("Талія 70 см");
+  await expect(visitRows(page).first()).toContainText("старт");
+});
+
+test("AC35 новий клієнт без ваги — клієнт є, виміру немає", async ({ page }) => {
+  await openClients(page);
+  const form = addForm(page);
+  await form.getByLabel("Ім’я").fill("Павло Ткач");
+  await form.getByLabel("Талія, см").fill("80");
+  await form.getByRole("button", { name: "Зберегти" }).click();
+
+  await expect(page.getByText("Клієнта додано. Вимір без ваги не збережено.")).toBeVisible();
+  await clientButton(page, "Павло Ткач").click();
+  await openSizes(page);
+  await expect(visitRows(page)).toHaveCount(0);
+  await expect(sizesBlock(page).getByText("Записів ще немає.")).toBeVisible();
+});
+
+test("AC36 нуль і майбутня дата в анкеті не зберігаються", async ({ page }) => {
+  await openClients(page);
+  const form = addForm(page);
+  const before = await clientRows(page).count();
+  await form.getByLabel("Ім’я").fill("Марта");
+
+  await form.getByLabel("Вага, кг").fill("0");
+  await form.getByRole("button", { name: "Зберегти" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Вага і розміри мають бути більшими за нуль.");
+  await expect(clientRows(page)).toHaveCount(before);
+
+  await form.getByLabel("Вага, кг").fill("60");
+  await form.getByLabel("Дата").fill(isoDaysAgo(-1));
+  await form.getByRole("button", { name: "Зберегти" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Дата не може бути з майбутнього.");
+  await expect(clientRows(page)).toHaveCount(before);
+  await expect(page.getByText("Марта", { exact: true })).toHaveCount(0);
+  await expect(form.getByLabel("Ім’я")).toHaveValue("Марта");
+  await expect(form.getByLabel("Вага, кг")).toHaveValue("60");
 });
