@@ -2,8 +2,9 @@
 
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { PrimaryButton } from "@/components/ui/Buttons";
-import { goalLabel } from "@/lib/i18n";
+import { I18N, goalLabel } from "@/lib/i18n";
 import { GOAL_IDS, type GoalId } from "@/lib/types";
+import { checkNewClientFields } from "@/lib/visits";
 
 // Анкета «Додати клієнта» за docs/FORMS.md.
 
@@ -20,13 +21,9 @@ type FieldKey = "name" | "goal" | "date" | "kg" | SizeKey;
 export type NewMeasure = { date: string; kg: number } & Partial<Record<SizeKey, number>>;
 export type NewClient = { name: string; goal: GoalId; measure: NewMeasure | null };
 
-const MSG = {
-  name: "Вкажіть ім’я клієнта.",
-  goal: "Оберіть ціль.",
-  future: "Дата не може бути з майбутнього.",
-  positive: "Вага і розміри мають бути більшими за нуль.",
-  noWeight: "Клієнта додано. Вимір без ваги не збережено.",
-};
+// Ціль у кабінеті завжди обрана, тому це повідомлення лише тут.
+// Решту правил і слів анкета бере з checkNewClientFields і українських текстів.
+const GOAL_MSG = "Оберіть ціль.";
 
 // Поле анкети: кольори й кути з docs/DESIGN.md.
 const FIELD = "mt-1 block w-full rounded-button border border-line bg-card px-3.5 py-3";
@@ -40,12 +37,6 @@ function todayIso() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 const noSubscribe = () => () => {};
-
-/** Порожнє поле — null. Інакше число (кома теж підходить) або NaN. */
-function readNumber(text: string): number | null {
-  const t = text.trim();
-  return t === "" ? null : Number(t.replace(",", "."));
-}
 
 export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) => void }) {
   const today = useSyncExternalStore(noSubscribe, todayIso, () => "");
@@ -78,38 +69,29 @@ export default function AddClientForm({ onAdd }: { onAdd: (client: NewClient) =>
     setBusy(true);
 
     const found: Partial<Record<FieldKey, string>> = {};
-    const cleanName = name.trim();
-    if (!cleanName) found.name = MSG.name;
-    if (!goal) found.goal = MSG.goal;
-    if (shownDate && shownDate > todayIso()) found.date = MSG.future;
-
-    const weight = readNumber(kg);
-    if (weight !== null && !(weight > 0)) found.kg = MSG.positive;
-    const sizeValues: Partial<Record<SizeKey, number>> = {};
-    for (const { key } of SIZES) {
-      const v = readNumber(sizes[key]);
-      if (v === null) continue;
-      if (!(v > 0)) found[key] = MSG.positive;
-      else sizeValues[key] = v;
+    if (!goal) found.goal = GOAL_MSG;
+    const check = checkNewClientFields(name, { date: shownDate, kg, sizes }, todayIso());
+    if (!check.ok) {
+      for (const [field, code] of Object.entries(check.errors)) found[field as FieldKey] = I18N.uk[code];
     }
 
     setErrors(found);
-    if (Object.keys(found).length > 0 || !goal) {
+    if (!check.ok || !goal) {
       setNotice("");
       release();
       return;
     }
 
     // Розміри без ваги не зберігаємо: тоді клієнт є, а виміру немає.
-    const measure = weight !== null ? { date: shownDate, kg: weight, ...sizeValues } : null;
-    onAdd({ name: cleanName, goal, measure });
+    const measure = check.visit ? { date: check.visit.date, kg: check.visit.kg, ...check.visit.sizes } : null;
+    onAdd({ name: check.name, goal, measure });
 
     setName("");
     setGoal(null);
     setDate(null);
     setKg("");
     setSizes(emptySizes());
-    setNotice(measure ? "" : MSG.noWeight);
+    setNotice(measure ? "" : I18N.uk.addedNoVisit);
     release();
   }
 

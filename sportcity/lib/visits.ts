@@ -99,21 +99,53 @@ export type NewClientCheck =
   | { ok: true; name: string; visit: { date: string; kg: number; sizes: Sizes } | null; droppedSizes: boolean }
   | { ok: false; error: "needName" | VisitError };
 
+export type NewClientField = "name" | "date" | "kg" | MeasureKey;
+export type NewClientError = "needName" | "needDate" | "futureDate" | "needPositive";
+export type NewClientFieldsCheck =
+  | Extract<NewClientCheck, { ok: true }>
+  | { ok: false; errors: Partial<Record<NewClientField, NewClientError>> };
+
 /**
- * Анкета «Додати клієнта». Порожнє ім’я — не зберігаємо.
+ * Анкета «Додати клієнта» — одна перевірка для кабінету на «/» і для /clients.
+ * Порожнє ім’я — не зберігаємо. Дата з майбутнього — не зберігаємо.
+ * Вага і кожен вписаний розмір — більші за нуль.
  * Без ваги клієнт зберігається, а вимір ні (розміри без ваги не пишемо).
- * Вага є — вимір перевіряємо, як у «Вага і розміри»: нуль і майбутня дата не проходять.
+ * Повертає всі помилки одразу: кожну під своїм полем.
  */
-export function checkNewClient(name: string, form: VisitForm, today: string): NewClientCheck {
+export function checkNewClientFields(name: string, form: VisitForm, today: string): NewClientFieldsCheck {
+  const errors: Partial<Record<NewClientField, NewClientError>> = {};
   const clean = name.trim();
-  if (!clean) return { ok: false, error: "needName" };
-  if (!form.kg.trim()) {
-    const droppedSizes = MEASURES.some((key) => form.sizes[key].trim());
-    return { ok: true, name: clean, visit: null, droppedSizes };
+  if (!clean) errors.name = "needName";
+
+  const hasKg = !!form.kg.trim();
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(form.date);
+  if (dateOk && form.date > today) errors.date = "futureDate";
+  else if (!dateOk && hasKg) errors.date = "needDate";
+
+  const kg = hasKg ? positive(form.kg) : null;
+  if (hasKg && kg == null) errors.kg = "needPositive";
+  const sizes: Sizes = {};
+  for (const key of MEASURES) {
+    const text = form.sizes[key];
+    if (!text.trim()) continue;
+    const n = positive(text);
+    if (n == null) errors[key] = "needPositive";
+    else sizes[key] = n;
   }
-  const visit = parseVisit(form, today);
-  if (!visit.ok) return { ok: false, error: visit.error };
-  return { ok: true, name: clean, visit: { date: visit.date, kg: visit.kg, sizes: visit.sizes }, droppedSizes: false };
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+  if (kg == null) return { ok: true, name: clean, visit: null, droppedSizes: Object.keys(sizes).length > 0 };
+  return { ok: true, name: clean, visit: { date: form.date, kg, sizes }, droppedSizes: false };
+}
+
+const NEW_CLIENT_FIELDS: NewClientField[] = ["name", "date", "kg", ...MEASURES];
+
+/** Та сама перевірка анкети, але лише перша помилка — для кабінету, де помилка одна. */
+export function checkNewClient(name: string, form: VisitForm, today: string): NewClientCheck {
+  const check = checkNewClientFields(name, form, today);
+  if (check.ok) return check;
+  const field = NEW_CLIENT_FIELDS.find((key) => check.errors[key])!;
+  return { ok: false, error: check.errors[field]! };
 }
 
 /** Записати рядок дати. Нове число замінює старе, очищений розмір зникає. */
