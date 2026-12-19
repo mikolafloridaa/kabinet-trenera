@@ -16,7 +16,7 @@ import Shell from "@/components/ui/Shell";
 import { addNewClient, shiftedDay, withSession } from "@/lib/cabinet";
 import { SERVER_CLIENTS, listenBrowser, readClients, readLang, writeCabinet } from "@/lib/cabinet-store";
 import { deleteBodyPhotos } from "@/lib/photos";
-import { copy } from "@/lib/ui";
+import { copy } from "@/lib/i18n";
 import { mondayOf, toIso, weekDates } from "@/lib/dates";
 import { latestSessionDate, sessionOf } from "@/lib/sessions";
 import type { Client, GoalId, GroupPlan, Lang } from "@/lib/types";

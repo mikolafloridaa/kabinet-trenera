@@ -1,6 +1,6 @@
 import LineChart from "@/components/cabinet/LineChart";
 import { weightSay, weightTrend } from "@/lib/cabinet";
-import { copy } from "@/lib/ui";
+import { copy } from "@/lib/i18n";
 import { formatDay } from "@/lib/dates";
 import type { Client, Lang } from "@/lib/types";
 

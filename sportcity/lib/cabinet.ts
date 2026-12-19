@@ -1,7 +1,7 @@
 // Обчислення кабінету тренера: чисті функції без стану екрана.
 // Беруть дані й повертають результат. Екран лише показує його.
 
-import { copy } from "@/lib/ui";
+import { copy } from "@/lib/i18n";
 import { CATALOG } from "@/lib/catalog";
 import { nextClientNum } from "@/lib/clients";
 import { parseIso, toIso, weekDates, weekdayIndex } from "@/lib/dates";

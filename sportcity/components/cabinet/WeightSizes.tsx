@@ -9,7 +9,7 @@ import WeightChart from "@/components/cabinet/WeightChart";
 import { PrimaryButton } from "@/components/ui/Buttons";
 import { putBodyPhoto, shrinkPhoto } from "@/lib/photos";
 import { useBodyPhotos } from "@/lib/useBodyPhotos";
-import { copy } from "@/lib/ui";
+import { copy } from "@/lib/i18n";
 import { formatDay, toIso } from "@/lib/dates";
 import type { Client, Lang } from "@/lib/types";
 import {
