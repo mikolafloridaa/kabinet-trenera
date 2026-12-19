@@ -5,19 +5,19 @@
 import type { Tables } from "@/types/database";
 
 export type Trainer = Tables<"trainers">;
-export type Client = Tables<"clients">;
-export type WeightEntry = Tables<"weight_entries">;
-export type MeasureEntry = Tables<"measure_entries">;
-export type Session = Tables<"sessions">;
-export type SessionGroup = Tables<"session_groups">;
-export type MuscleBlock = Tables<"muscle_blocks">;
-export type Exercise = Tables<"exercises">;
+export type ClientRow = Tables<"clients">;
+export type WeightRow = Tables<"weight_entries">;
+export type MeasureRow = Tables<"measure_entries">;
+export type SessionRow = Tables<"sessions">;
+export type SessionGroupRow = Tables<"session_groups">;
+export type MuscleBlockRow = Tables<"muscle_blocks">;
+export type ExerciseRow = Tables<"exercises">;
 
-export type GoalId = "lose" | "gain" | "keep";
+export type { GoalId } from "@/lib/types";
 
-export type BlockPlan = MuscleBlock & { exercises: Exercise[] };
-export type GroupPlan = SessionGroup & { blocks: BlockPlan[] };
-export type SessionPlan = Session & { groups: GroupPlan[] };
+export type BlockPlanRow = MuscleBlockRow & { exercises: ExerciseRow[] };
+export type GroupPlanRow = SessionGroupRow & { blocks: BlockPlanRow[] };
+export type SessionPlanRow = SessionRow & { groups: GroupPlanRow[] };
 
 // ---------- Тренер ----------
 
@@ -26,7 +26,7 @@ export const trainers: Trainer[] = [{ id: 1, name: "Олег Бондар" }];
 // ---------- Клієнти ----------
 // num — внутрішній номер, на екран не виводиться.
 
-export const clients: Client[] = [
+export const clients: ClientRow[] = [
   { id: 1, num: 1, name: "Анна Коваль", goal: "lose", trainer_id: 1 },
   { id: 2, num: 2, name: "Богдан Мельник", goal: "gain", trainer_id: 1 },
   { id: 3, num: 3, name: "Ірина Шевченко", goal: "keep", trainer_id: 1 },
@@ -38,7 +38,7 @@ export const clients: Client[] = [
 // ---------- Вага ----------
 // kg завжди більше нуля. Дати не з майбутнього.
 
-export const weightEntries: WeightEntry[] = [
+export const weightEntries: WeightRow[] = [
   { id: 1, client_id: 1, date: "2026-11-10", kg: 66.4 },
   { id: 2, client_id: 1, date: "2026-12-01", kg: 63.6 },
   { id: 3, client_id: 2, date: "2026-11-28", kg: 78 },
@@ -51,7 +51,7 @@ export const weightEntries: WeightEntry[] = [
 // ---------- Розміри, см ----------
 // Розміри лише на дату, де є вага. Порожнє поле — null, нуля немає.
 
-export const measureEntries: MeasureEntry[] = [
+export const measureEntries: MeasureRow[] = [
   { id: 1, client_id: 1, date: "2026-12-01", arm: 27.5, leg: 55, waist: 72, shoulders: 97, chest: 91 },
   { id: 2, client_id: 2, date: "2026-11-28", arm: 34, leg: null, waist: null, shoulders: null, chest: 104 },
   { id: 3, client_id: 3, date: "2026-12-03", arm: 26, leg: 52, waist: 66, shoulders: null, chest: 88 },
@@ -63,7 +63,7 @@ export const measureEntries: MeasureEntry[] = [
 // ---------- Тренування ----------
 // У Богдана тренувань ще немає: його день порожній.
 
-export const sessions: Session[] = [
+export const sessions: SessionRow[] = [
   { id: 1, client_id: 1, date: "2026-11-30" },
   { id: 2, client_id: 1, date: "2026-12-02" },
   { id: 3, client_id: 3, date: "2026-12-04" },
@@ -73,7 +73,7 @@ export const sessions: Session[] = [
 ];
 
 // Групи м’язів: руки / спина / груди / ноги / плечі / прес.
-export const sessionGroups: SessionGroup[] = [
+export const sessionGroups: SessionGroupRow[] = [
   { id: 1, session_id: 1, muscle_group: "руки" },
   { id: 2, session_id: 2, muscle_group: "ноги" },
   { id: 3, session_id: 3, muscle_group: "спина" },
@@ -82,7 +82,7 @@ export const sessionGroups: SessionGroup[] = [
   { id: 6, session_id: 6, muscle_group: "прес" },
 ];
 
-export const muscleBlocks: MuscleBlock[] = [
+export const muscleBlocks: MuscleBlockRow[] = [
   { id: 1, group_id: 1, muscle: "біцепс" },
   { id: 2, group_id: 2, muscle: "квадрицепс" },
   { id: 3, group_id: 3, muscle: "найширші" },
@@ -94,7 +94,7 @@ export const muscleBlocks: MuscleBlock[] = [
 // ---------- Вправи ----------
 // sets і reps більше нуля. position 1–10. У блоці не більше 10 вправ.
 
-export const exercises: Exercise[] = [
+export const exercises: ExerciseRow[] = [
   { id: 1, block_id: 1, position: 1, name: "згинання з гантелями", sets: 3, reps: 12 },
   { id: 2, block_id: 1, position: 2, name: "молотки", sets: 3, reps: 10 },
   { id: 3, block_id: 2, position: 1, name: "присідання зі штангою", sets: 4, reps: 8 },
@@ -114,39 +114,39 @@ export function getTrainer(): Trainer {
 }
 
 /** Усі клієнти тренера, за іменем. */
-export function getClients(trainerId: number = getTrainer().id): Client[] {
+export function getClients(trainerId: number = getTrainer().id): ClientRow[] {
   return clients
     .filter((c) => c.trainer_id === trainerId)
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
 }
 
 /** Один клієнт за id, або undefined. */
-export function getClient(id: number): Client | undefined {
+export function getClient(id: number): ClientRow | undefined {
   return clients.find((c) => c.id === id);
 }
 
 /** Записи ваги клієнта, від старих до нових. */
-export function getWeights(clientId: number): WeightEntry[] {
+export function getWeights(clientId: number): WeightRow[] {
   return weightEntries.filter((w) => w.client_id === clientId).sort(byDate);
 }
 
 /** Остання вага клієнта, або undefined. */
-export function getLatestWeight(clientId: number): WeightEntry | undefined {
+export function getLatestWeight(clientId: number): WeightRow | undefined {
   return getWeights(clientId).at(-1);
 }
 
 /** Записи розмірів клієнта, від старих до нових. */
-export function getMeasures(clientId: number): MeasureEntry[] {
+export function getMeasures(clientId: number): MeasureRow[] {
   return measureEntries.filter((m) => m.client_id === clientId).sort(byDate);
 }
 
 /** Тренування клієнта без вмісту, від старих до нових. */
-export function getSessions(clientId: number): Session[] {
+export function getSessions(clientId: number): SessionRow[] {
   return sessions.filter((s) => s.client_id === clientId).sort(byDate);
 }
 
 /** Повний план одного тренування: групи → блоки → вправи за порядком. */
-export function getSessionPlan(sessionId: number): SessionPlan | undefined {
+export function getSessionPlan(sessionId: number): SessionPlanRow | undefined {
   const session = sessions.find((s) => s.id === sessionId);
   if (!session) return undefined;
 
@@ -168,7 +168,7 @@ export function getSessionPlan(sessionId: number): SessionPlan | undefined {
 }
 
 /** План клієнта на дату, або undefined, якщо цього дня тренування немає. */
-export function getSessionPlanByDate(clientId: number, date: string): SessionPlan | undefined {
+export function getSessionPlanByDate(clientId: number, date: string): SessionPlanRow | undefined {
   const session = sessions.find((s) => s.client_id === clientId && s.date === date);
   return session ? getSessionPlan(session.id) : undefined;
 }
