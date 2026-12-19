@@ -109,18 +109,20 @@ export const exercises: ExerciseRow[] = [
   { id: 7, block_id: 6, position: 1, name: "скручування", sets: 3, reps: 20 },
 ];
 
-// ---------- Кабінет на «/» ----------
-// Кабінет починає роботу з цих клієнтів і їхніх записів вище.
+// ---------- Кабінет на «/» і список /clients ----------
+// Обидва екрани починають з усіх клієнтів і їхніх записів вище.
 // Рядок блока має лише слово м’яза, а рядок вправи — лише назву.
 // Кабінету ще потрібні код м’яза і малюнок вправи з каталогу.
-
-export const cabinetClientIds: number[] = [1, 2, 3];
+// Вправа без малюнка в каталозі стає своєю вправою з назвою з рядка.
 
 export const cabinetBlockMuscles: Record<number, MuscleId> = {
   8: "upper_abs",
   1: "biceps",
   7: "triceps",
   2: "quads",
+  4: "lower_chest",
+  5: "mid_delt",
+  6: "upper_abs",
 };
 
 export const cabinetExercisePictures: Record<number, string> = {
@@ -130,6 +132,8 @@ export const cabinetExercisePictures: Record<number, string> = {
   9: "v-ruky-03",
   3: "v-nohy-01",
   8: "v-nohy-02",
+  5: "v-grudy-01",
+  7: "v-pres-01",
 };
 
 // ---------- Функції для кімнат ----------

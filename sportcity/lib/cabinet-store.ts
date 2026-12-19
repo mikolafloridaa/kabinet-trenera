@@ -6,9 +6,16 @@ import { LANGS, type Client, type Lang } from "@/lib/types";
 
 export const SERVER_CLIENTS = seedClients();
 
+// Подія «storage» приходить лише з інших вкладок. Свої зміни — через цей список.
+const listeners = new Set<() => void>();
+
 export function listenBrowser(onChange: () => void) {
   window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
+  listeners.add(onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    listeners.delete(onChange);
+  };
 }
 
 let langRaw: string | null | undefined;
@@ -54,4 +61,14 @@ export function writeCabinet(lang: Lang, clients: Client[]) {
   } catch {
     /* демо */
   }
+}
+
+/** Записати спільний список клієнтів («/» і /clients) і сказати про це відкритому екрану. */
+export function writeClients(clients: Client[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+  } catch {
+    /* демо */
+  }
+  listeners.forEach((fn) => fn());
 }

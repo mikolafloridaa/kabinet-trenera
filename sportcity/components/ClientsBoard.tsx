@@ -1,23 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import AddClientForm, { type NewClient } from "@/components/AddClientForm";
 import ClientSearch, { type ClientListItem } from "@/components/ClientSearch";
 import { PrimaryButton } from "@/components/ui/Buttons";
 import EmptyState from "@/components/ui/EmptyState";
+import { addNewClient } from "@/lib/cabinet";
+import { SERVER_CLIENTS, listenBrowser, readClients, writeClients } from "@/lib/cabinet-store";
 import { goalLabel } from "@/lib/i18n";
 
-// Список клієнтів разом з анкетою: новий клієнт одразу стає в той самий список.
-// Нові записи живуть лише на цій сторінці. У базу і в робочий кабінет не йдуть.
-
-type Added = ClientListItem & { measure: NewClient["measure"] };
+// Список клієнтів разом з анкетою. Список спільний з кабінетом на «/»: лежить у пам’яті браузера.
+// Новий клієнт з анкети з’являється і тут, і в кабінеті.
+// Кошик прибирає людину лише з цього списку на сторінці. Після оновлення сторінки всі на місці.
 
 export default function ClientsBoard({ initialClients }: { initialClients: ClientListItem[] }) {
-  const [added, setAdded] = useState<Added[]>([]);
-  // Кошик прибирає людину лише з цього списку на сторінці. Після оновлення сторінки всі на місці.
+  const stored = useSyncExternalStore(listenBrowser, readClients, () => SERVER_CLIENTS);
   const [removedIds, setRemovedIds] = useState<number[]>([]);
 
-  const clients = [...initialClients, ...added]
+  // Порожній стан сторінки (?simulate=empty) приходить порожнім списком — тоді показуємо порожньо.
+  const source: ClientListItem[] =
+    initialClients.length === 0
+      ? []
+      : stored.map((c) => ({ id: c.num, name: c.name, goalText: goalLabel(c.goal) ?? "ціль не вказана" }));
+
+  const clients = source
     .filter((c) => !removedIds.includes(c.id))
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
 
@@ -26,18 +32,12 @@ export default function ClientsBoard({ initialClients }: { initialClients: Clien
   }
 
   function add(client: NewClient) {
-    setAdded((prev) => {
-      const nextId = Math.max(0, ...initialClients.map((c) => c.id), ...prev.map((c) => c.id)) + 1;
-      return [
-        ...prev,
-        {
-          id: nextId,
-          name: client.name,
-          goalText: goalLabel(client.goal) ?? "ціль не вказана",
-          measure: client.measure,
-        },
-      ];
-    });
+    let visit = null;
+    if (client.measure) {
+      const { date, kg, ...sizes } = client.measure;
+      visit = { date, kg, sizes };
+    }
+    writeClients(addNewClient(readClients(), { ok: true, name: client.name, visit, droppedSizes: false }, client.goal));
   }
 
   // «Додати клієнта» на порожній полиці веде до анкети нижче, на цій самій сторінці.

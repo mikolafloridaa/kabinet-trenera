@@ -3,7 +3,6 @@
 import { CATALOG } from "./catalog";
 import {
   cabinetBlockMuscles,
-  cabinetClientIds,
   cabinetExercisePictures,
   clients,
   getMeasures,
@@ -53,21 +52,19 @@ export function latestMeasure(client: Client, key: MeasureKey) {
   return rows.at(-1) ?? null;
 }
 
-/** Стартові клієнти кабінету. Записи — з lib/data.ts, своєї копії тут немає. */
+/** Стартові клієнти кабінету і списку /clients. Записи — з lib/data.ts, своєї копії тут немає. */
 export function seedClients(): Client[] {
-  return clients
-    .filter((c) => cabinetClientIds.includes(c.id))
-    .map((c) => ({
-      num: c.num,
-      name: c.name,
-      goal: c.goal as GoalId,
-      weights: getWeights(c.id).map((w) => ({ date: w.date, kg: w.kg })),
-      measures: getMeasures(c.id).map((m) => {
-        const sizes = MEASURES.filter((key) => m[key] != null).map((key) => [key, m[key]]);
-        return { date: m.date, ...Object.fromEntries(sizes) };
-      }),
-      sessions: getSessions(c.id).map((row) => cabinetSession(getSessionPlan(row.id)!)),
-    }));
+  return clients.map((c) => ({
+    num: c.num,
+    name: c.name,
+    goal: c.goal as GoalId,
+    weights: getWeights(c.id).map((w) => ({ date: w.date, kg: w.kg })),
+    measures: getMeasures(c.id).map((m) => {
+      const sizes = MEASURES.filter((key) => m[key] != null).map((key) => [key, m[key]]);
+      return { date: m.date, ...Object.fromEntries(sizes) };
+    }),
+    sessions: getSessions(c.id).map((row) => cabinetSession(getSessionPlan(row.id)!)),
+  }));
 }
 
 /** План тренування з рядків таблиць у форму кабінету. */
@@ -82,6 +79,18 @@ function cabinetSession(plan: SessionPlanRow): Session {
         muscle: cabinetBlockMuscles[b.id],
         exercises: b.exercises.map((e) => {
           const catalogId = cabinetExercisePictures[e.id];
+          // Немає малюнка — своя вправа: назва з рядка, як у кабінеті.
+          if (!catalogId) {
+            return {
+              id: `e-${e.id}`,
+              catalogId: `v-own-${e.id}`,
+              num: 900 + e.position - 1,
+              name: e.name,
+              sets: e.sets,
+              reps: e.reps,
+              done: false,
+            };
+          }
           return {
             id: `e-${e.id}`,
             catalogId,
